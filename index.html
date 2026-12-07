@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#183c2e">
   <meta name="description" content="Bayul connects international buyers with authentic, high-quality Bhutanese organic products and trusted local producers.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bayul">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
   <title>Bayul — Bhutan, naturally</title>
   <style>
     :root {
@@ -318,6 +324,23 @@
     .growth-card p { margin: 0; color: var(--muted); font-size: 12px; }
     .contact { padding: 72px 0; background: #e6ecdf; }
     .contact-inner { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+    .app-download {
+      background: var(--forest);
+      color: white;
+    }
+    .app-download-inner {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 38px;
+    }
+    .app-download .eyebrow { color: #d9c386; }
+    .app-download h2 { margin-bottom: 10px; color: white; }
+    .app-download p { max-width: 620px; margin: 0; color: #cfdbd0; }
+    .app-download-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .app-download-actions .button { min-width: 190px; border-color: #e1bd70; background: #e1bd70; color: var(--forest-deep); }
+    .app-download-actions .button:hover { background: #efcc82; }
+    .install-status { min-height: 18px; color: #cfdbd0; font-size: 11px; }
     .contact h2 { max-width: 600px; margin: 8px 0 8px; font-size: clamp(32px, 4vw, 43px); }
     .contact p { margin: 0; color: var(--muted); font-size: 13px; }
     footer { padding: 33px 0; background: var(--forest-deep); color: #d5dfd6; }
@@ -376,6 +399,8 @@
       .impact-grid { padding-block: 60px; }
       .impact-points { gap: 9px; }
       .contact-inner { align-items: flex-start; flex-direction: column; }
+      .app-download-inner { grid-template-columns: 1fr; gap: 22px; }
+      .app-download-actions { align-items: flex-start; }
       .footer-row { align-items: flex-start; flex-direction: column; }
       .footer-links { flex-wrap: wrap; }
     }
@@ -399,6 +424,7 @@
         <a href="#solution">How it works</a>
         <a href="#buyers">For buyers</a>
         <a href="#impact">Our impact</a>
+        <a href="#app">Get the app</a>
         <a class="nav-cta" href="#contact">Start a conversation <span aria-hidden="true">↗</span></a>
       </div>
     </nav>
@@ -414,6 +440,7 @@
           <div class="button-row">
             <a class="button" href="#buyers">Discover Bayul <span class="arrow" aria-hidden="true">→</span></a>
             <a class="button secondary" href="#contact">Become a buyer</a>
+            <button class="button secondary install-button" type="button">Get the app</button>
           </div>
         </div>
         <div class="hero-art" aria-label="Illustration of the Himalayan landscape">
@@ -583,6 +610,20 @@
       </div>
     </section>
 
+    <section class="app-download" id="app">
+      <div class="wrap app-download-inner">
+        <div>
+          <span class="eyebrow">Bayul on every device</span>
+          <h2>Take Bayul with you.</h2>
+          <p>Install Bayul as a lightweight app for faster access, a dedicated home-screen icon, and offline opening on supported devices.</p>
+        </div>
+        <div class="app-download-actions">
+          <button class="button install-button" type="button" aria-label="Install the Bayul app">Install Bayul app <span class="arrow" aria-hidden="true">↓</span></button>
+          <span class="install-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
     <section class="contact" id="contact">
       <div class="wrap contact-inner">
         <div>
@@ -612,6 +653,9 @@
   <script>
     const menuButton = document.querySelector(".menu-toggle");
     const navLinks = document.querySelector("#nav-links");
+    const installButtons = document.querySelectorAll(".install-button");
+    const installStatus = document.querySelector(".install-status");
+    let deferredInstallPrompt = null;
 
     menuButton.addEventListener("click", () => {
       const isOpen = menuButton.getAttribute("aria-expanded") === "true";
@@ -627,6 +671,45 @@
         navLinks.classList.remove("is-open");
       }
     });
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installButtons.forEach((button) => {
+        button.hidden = false;
+      });
+    });
+
+    installButtons.forEach((button) => {
+      button.addEventListener("click", async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          return;
+        }
+
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        if (isIOS) {
+          if (installStatus) installStatus.textContent = "Tap Share, then \"Add to Home Screen\".";
+        } else {
+          if (installStatus) installStatus.textContent = "Use your browser menu, then \"Install app\".";
+        }
+      });
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (installStatus) installStatus.textContent = "Bayul app installed.";
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {
+          if (installStatus) installStatus.textContent = "Offline installation is not available on this connection.";
+        });
+      });
+    }
   </script>
 </body>
 </html>
