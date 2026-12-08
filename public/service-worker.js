@@ -1,5 +1,18 @@
-const CACHE_NAME = "bayul-v2";
-const APP_SHELL = ["./", "./index.html", "./app.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE_NAME = "bayul-v3";
+const APP_SHELL = [
+  "./index.html",
+  "./app.html",
+  "./offline.html",
+  "./manifest.webmanifest",
+  "./icons/icon.svg",
+  "./css/style.css",
+  "./css/app.css",
+  "./css/responsive.css",
+  "./js/main.js",
+  "./js/app.js",
+  "./js/products.js",
+  "./js/install.js"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -26,7 +39,10 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return response;
-      }).catch(() => caches.match(event.request.mode === "navigate" && event.request.url.endsWith("/app.html") ? "./app.html" : "./index.html"))
+      }).catch(() => {
+        if (event.request.mode === "navigate") return caches.match("./offline.html");
+        throw new Error("The requested resource is unavailable while offline.");
+      })
     )
   );
 });
