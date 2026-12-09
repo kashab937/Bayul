@@ -1,6 +1,4 @@
 @media (max-width: 900px) {
-      .hero-grid { gap: 24px; }
-      .hero-art { min-height: 350px; }
       .challenge-grid, .solution-grid, .buyer-grid { grid-template-columns: repeat(2, 1fr); }
       .challenge-card:last-child, .solution-card:last-child, .buyer-card:last-child { grid-column: span 2; }
       .story-grid { gap: 38px; }
@@ -26,11 +24,7 @@
       .nav-links a { padding: 12px 8px; }
       .nav-links .nav-cta { margin-top: 6px; text-align: center; }
       .hero { padding: 53px 0 52px; }
-      .hero-grid { grid-template-columns: 1fr; gap: 16px; }
       h1 { font-size: clamp(47px, 13vw, 65px); }
-      .hero-art { min-height: 310px; }
-      .landscape { width: min(100%, 390px); }
-      .art-note { right: 0; bottom: 13px; }
       .principle-row { padding: 16px 0; }
       .principle { justify-content: flex-start; padding-inline: 5px; font-size: 10px; }
       section { padding: 68px 0; }

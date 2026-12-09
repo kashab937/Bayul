@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183c2e">
+  <meta name="description" content="Join Bayul as a Bhutanese seller or an international buyer.">
+  <title>Join Bayul — Sign up</title>
+  <link rel="icon" type="image/png" href="./favicon.png?v=2">
+  <link rel="apple-touch-icon" href="./favicon.png?v=2">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+  <link rel="stylesheet" href="./css/signup.css">
+</head>
+<body class="signup-page">
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Main navigation">
+      <a class="brand" href="./index.html" aria-label="Bayul home">
+        <img src="./favicon.png?v=2" alt="" class="brand-logo">
+        <span class="brand-name">bayul</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav-links">☰</button>
+      <div class="nav-links" id="nav-links">
+        <a class="nav-cta" href="./index.html">Back to Bayul</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="signup-main">
+    <div class="wrap signup-wrap">
+      <section class="signup-card" aria-labelledby="signup-title">
+        <div class="signup-heading">
+          <span class="eyebrow">Join the Bayul community</span>
+          <h1 id="signup-title">Create your account</h1>
+          <p>Connect Bhutanese producers with people who value authentic, high-quality products.</p>
+        </div>
+
+        <form id="signup-form" novalidate>
+          <div class="signup-fields">
+            <div class="signup-field signup-field--full">
+              <label for="role">Account type</label>
+              <select id="role" name="role" required>
+                <option value="" selected disabled>Choose an account type</option>
+                <option value="seller">Seller or Partner</option>
+                <option value="buyer">Buyer</option>
+              </select>
+            </div>
+
+            <div class="signup-field">
+              <label for="full-name">Full name</label>
+              <input id="full-name" name="fullName" type="text" autocomplete="name" maxlength="120" required>
+            </div>
+
+            <div class="signup-field">
+              <label for="business-name">Business / Farm / Company name</label>
+              <input id="business-name" name="businessName" type="text" autocomplete="organization" maxlength="160" required>
+            </div>
+
+            <div class="signup-field">
+              <label for="country">Country</label>
+              <input id="country" name="country" type="text" autocomplete="country-name" maxlength="100" required>
+            </div>
+
+            <div class="signup-field">
+              <label for="email">Email address</label>
+              <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+            </div>
+
+            <div class="signup-field signup-field--full">
+              <label for="password">Password</label>
+              <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="password-help" required>
+              <p class="signup-help" id="password-help">Use at least 8 characters.</p>
+            </div>
+
+            <div class="signup-field signup-field--full">
+              <label for="interests" id="interests-label">Product categories</label>
+              <textarea id="interests" name="interests" rows="3" maxlength="500" aria-describedby="interests-help"></textarea>
+              <p class="signup-help" id="interests-help">Optional. Tell us what you produce or offer.</p>
+            </div>
+          </div>
+
+          <p class="signup-error" id="signup-error" role="alert" hidden></p>
+          <button class="button signup-submit" type="submit">Review signup details <span class="arrow" aria-hidden="true">→</span></button>
+          <p class="signup-disclaimer">This is a frontend demo. Your information will not be sent or saved.</p>
+        </form>
+
+        <section class="signup-success" id="signup-success" aria-labelledby="signup-success-title" aria-live="polite" hidden>
+          <h2 id="signup-success-title">Signup preview</h2>
+          <p>This frontend demo does not create an account or save your information.</p>
+          <dl id="signup-summary"></dl>
+        </section>
+      </section>
+
+      <p class="signup-return">Already have what you need? <a href="./index.html">Return to the Bayul website</a>.</p>
+    </div>
+  </main>
+
+  <footer class="signup-footer">
+    <div class="wrap signup-footer-inner">
+      <p>© 2026 Bayul · Thimphu, Bhutan</p>
+      <a href="./index.html">Back to Bayul</a>
+    </div>
+  </footer>
+
+  <script defer src="./js/main.js"></script>
+  <script defer src="./js/signup.js"></script>
+  <script defer src="./js/install.js"></script>
+</body>
+</html>
