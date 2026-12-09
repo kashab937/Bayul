@@ -1,10 +1,10 @@
-const CACHE_NAME = "bayul-v3";
+const CACHE_NAME = "bayul-v4";
 const APP_SHELL = [
   "./index.html",
   "./app.html",
   "./offline.html",
   "./manifest.webmanifest",
-  "./icons/icon.svg",
+  "./favicon.png?v=2",
   "./css/style.css",
   "./css/app.css",
   "./css/responsive.css",
