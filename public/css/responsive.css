@@ -56,13 +56,10 @@
       .welcome { padding-top: 43px; }
       .welcome-perks { grid-template-columns: 1fr; gap: 9px; }
       .perk { min-height: 62px; }
-      .product-grid { grid-template-columns: repeat(2, 1fr); }
-      .product-art { min-height: 150px; }
       .shop-heading { align-items: flex-start; flex-direction: column; }
     }
 
 @media (max-width: 460px) {
-      .app-shell { width: calc(100% - 28px); }
       .topbar { min-height: 62px; }
       .top-actions { gap: 9px; }
       .text-link { font-size: 11px; }
@@ -75,13 +72,6 @@
       .search { width: 100%; }
       .filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; }
       .filter { flex: 0 0 auto; }
-      .product-grid { gap: 9px; }
-      .product-art { min-height: 125px; }
-      .product-body { padding: 11px; }
-      .product h3 { font-size: 17px; }
-      .product-description { min-height: 47px; font-size: 10px; }
-      .product-buy { align-items: flex-start; flex-direction: column; }
-      .add-button { width: 100%; }
       .drawer { padding: 18px; }
     }
 
