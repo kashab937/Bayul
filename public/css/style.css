@@ -30,10 +30,14 @@
     .site-header {
       position: sticky;
       z-index: 10;
-      top: 0;
-      background: rgba(255, 254, 250, .96);
-      border-bottom: 1px solid rgba(184, 52, 8, .08);
+      top: 10px;
+      width: calc(100% - 32px);
+      margin: 10px auto 0;
+      border: 1px solid rgba(184, 52, 8, .1);
+      border-radius: 18px;
+      background: rgba(255, 254, 250, .8);
       backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(56, 37, 29, .08);
     }
     .nav {
       min-height: 76px;
