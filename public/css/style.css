@@ -310,7 +310,7 @@
     .install-status { min-height: 18px; color: #f3d9ca; font-size: 11px; }
     .contact h2 { max-width: 600px; margin: 8px 0 8px; font-size: clamp(32px, 4vw, 43px); }
     .contact p { margin: 0; color: var(--muted); font-size: 13px; }
-    footer { padding: 33px 0; background: var(--forest-deep); color: #f2e2d8; }
+    footer { padding: 33px 0; background: #000; color: #f2e2d8; }
     .footer-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .footer-note { margin: 0; color: #e3c9b9; font-size: 11px; }
     .footer-socials { display: flex; align-items: center; gap: 12px; }
