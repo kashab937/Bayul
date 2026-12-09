@@ -27,16 +27,6 @@
     a { color: inherit; text-decoration: none; }
     button { font: inherit; }
     .wrap { width: min(1160px, calc(100% - 48px)); margin-inline: auto; }
-    .announcement {
-      padding: 8px 20px;
-      background: var(--forest-deep);
-      color: #f8f5e9;
-      text-align: center;
-      font-size: 12px;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .announcement span { color: #ffc184; }
     .site-header {
       position: sticky;
       z-index: 10;
