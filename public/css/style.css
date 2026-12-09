@@ -62,7 +62,9 @@
       position: relative;
       overflow: hidden;
       padding: 80px 0 84px;
-      background: var(--cream);
+      background:
+        linear-gradient(90deg, rgba(255, 244, 234, .92), rgba(255, 244, 234, .72)),
+        url("../Img.jpeg") center 54% / cover no-repeat;
     }
     .hero::before, .hero::after {
       position: absolute;
@@ -73,7 +75,7 @@
     }
     .hero::before { width: 480px; height: 480px; right: -210px; top: -260px; }
     .hero::after { width: 330px; height: 330px; right: -132px; top: -185px; }
-    .hero-content { max-width: 860px; margin-inline: auto; }
+    .hero-content { position: relative; z-index: 1; max-width: 860px; margin-inline: auto; }
     .eyebrow {
       display: inline-flex;
       align-items: center;
