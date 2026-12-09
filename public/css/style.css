@@ -313,5 +313,8 @@
     footer { padding: 33px 0; background: var(--forest-deep); color: #f2e2d8; }
     .footer-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .footer-note { margin: 0; color: #e3c9b9; font-size: 11px; }
-    .footer-links { display: flex; gap: 18px; color: #f2e2d8; font-size: 11px; }
+    .footer-socials { display: flex; align-items: center; gap: 12px; }
+    .footer-socials a { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; border: 1px solid rgba(242, 226, 216, .45); border-radius: 50%; color: #f2e2d8; transition: color .18s, border-color .18s, background .18s; }
+    .footer-socials a:hover { border-color: #ffb267; background: rgba(255, 178, 103, .12); color: #ffcf9c; }
+    .footer-socials svg { display: block; width: 19px; height: 19px; }
     :focus-visible { outline: 3px solid #ff9a3d; outline-offset: 3px; }

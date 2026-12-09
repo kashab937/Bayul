@@ -50,7 +50,7 @@
       .app-download-inner { grid-template-columns: 1fr; gap: 22px; }
       .app-download-actions { align-items: flex-start; }
       .footer-row { align-items: flex-start; flex-direction: column; }
-      .footer-links { flex-wrap: wrap; }
+      .footer-socials { flex-wrap: wrap; }
     }
 
 @media (prefers-reduced-motion: reduce) {
