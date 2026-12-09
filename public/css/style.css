@@ -322,7 +322,6 @@
     .contact p { margin: 0; color: var(--muted); font-size: 13px; }
     footer { padding: 33px 0; background: var(--forest-deep); color: #d5dfd6; }
     .footer-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    footer .brand-name { color: #fff8df; }
     .footer-note { margin: 0; color: #b6c4b8; font-size: 11px; }
     .footer-links { display: flex; gap: 18px; color: #d5dfd6; font-size: 11px; }
     :focus-visible { outline: 3px solid #d9a64a; outline-offset: 3px; }
