@@ -1,4 +1,4 @@
-const CACHE_NAME = "bayul-v5";
+const CACHE_NAME = "bayul-v6";
 const APP_SHELL = [
   "./index.html",
   "./app.html",

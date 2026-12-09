@@ -1,14 +1,14 @@
 :root {
       color-scheme: light;
-      --forest: #183c2e;
-      --forest-deep: #102b21;
-      --leaf: #577b54;
-      --cream: #f7f5ec;
+      --forest: #b83408;
+      --forest-deep: #8f2806;
+      --leaf: #c94b0b;
+      --cream: #fff4ea;
       --paper: #fffefa;
-      --gold: #d9a64a;
-      --ink: #20342a;
-      --muted: #65756a;
-      --line: #e6e8df;
+      --gold: #e66a12;
+      --ink: #38251d;
+      --muted: #75645c;
+      --line: #eee0d7;
       --serif: Georgia, "Times New Roman", serif;
       --sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     }
@@ -28,25 +28,25 @@
     .bag-button { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: white; cursor: pointer; font-size: 13px; font-weight: 700; }
     .bag-count { display: grid; min-width: 20px; height: 20px; place-items: center; padding-inline: 5px; border-radius: 50%; background: var(--forest); color: white; font-size: 11px; }
     .welcome { padding: 57px 0 42px; text-align: center; }
-    .welcome-mark { display: grid; width: 82px; height: 82px; place-items: center; margin: 0 auto 21px; border-radius: 26px 26px 12px 12px; background: linear-gradient(145deg, #f3cb78, #d98a3b); color: var(--forest-deep); font-size: 39px; box-shadow: 0 9px 0 #e7e4dc; }
-    .eyebrow { color: #bb5a41; font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    .welcome-mark { display: grid; width: 82px; height: 82px; place-items: center; margin: 0 auto 21px; border-radius: 26px 26px 12px 12px; background: linear-gradient(145deg, #ffae53, #d64a0b); color: white; font-size: 39px; box-shadow: 0 9px 0 #f1e2d8; }
+    .eyebrow { color: var(--leaf); font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
     h1, h2, h3, p { margin-top: 0; }
-    .welcome h1 { margin: 12px 0 11px; color: #1b211b; font: 400 clamp(51px, 10vw, 72px)/1 var(--serif); letter-spacing: -.05em; }
-    .welcome-copy { max-width: 610px; margin: 0 auto 27px; color: #73756d; font-size: 17px; }
+    .welcome h1 { margin: 12px 0 11px; color: #38251d; font: 400 clamp(51px, 10vw, 72px)/1 var(--serif); letter-spacing: -.05em; }
+    .welcome-copy { max-width: 610px; margin: 0 auto 27px; color: #75645c; font-size: 17px; }
     .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; border: 1px solid var(--forest); border-radius: 5px; background: var(--forest); color: white; cursor: pointer; font-size: 13px; font-weight: 700; transition: transform .18s, background .18s; }
     .button:hover { transform: translateY(-2px); background: var(--forest-deep); }
     .button.secondary { background: white; color: var(--forest); }
-    .button.secondary:hover { background: var(--cream); }
+    .button.secondary:hover { background: #fff0e3; }
     .welcome-perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 34px auto 0; text-align: left; }
     .perk { display: flex; min-height: 72px; align-items: center; gap: 12px; padding: 14px 17px; border: 1px solid var(--line); border-radius: 17px; background: white; font-size: 13px; font-weight: 600; }
-    .perk-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 12px; background: #f2f0e9; color: #c65e43; font-size: 19px; }
+    .perk-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 12px; background: #fff0e4; color: #b8491b; font-size: 19px; }
     .shop { padding: 35px 0 75px; }
     .shop-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
     .shop-heading h2 { margin: 5px 0 0; color: var(--forest); font: 40px/1.1 var(--serif); letter-spacing: -.03em; }
     .shop-heading p { max-width: 430px; margin: 0; color: var(--muted); font-size: 13px; }
     .shop-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 13px; margin-bottom: 20px; }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filter { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: white; cursor: pointer; color: #526458; font-size: 12px; }
+    .filter { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: white; cursor: pointer; color: #5b463b; font-size: 12px; }
     .filter[aria-pressed="true"] { border-color: var(--forest); background: var(--forest); color: white; }
     .search { width: min(100%, 220px); height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 6px; outline-color: var(--gold); background: white; font-size: 12px; }
     .product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
@@ -69,9 +69,9 @@
     .add-button:hover { background: var(--forest); color: white; }
     .empty-products { grid-column: 1 / -1; padding: 35px; color: var(--muted); text-align: center; }
     .footnote { margin: 24px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
-    .drawer-backdrop { position: fixed; z-index: 20; inset: 0; display: none; justify-content: flex-end; background: rgba(15, 32, 23, .42); }
+    .drawer-backdrop { position: fixed; z-index: 20; inset: 0; display: none; justify-content: flex-end; background: rgba(45, 28, 19, .42); }
     .drawer-backdrop.is-open { display: flex; }
-    .drawer { width: min(430px, 100%); height: 100%; display: flex; flex-direction: column; padding: 24px; background: var(--paper); box-shadow: -12px 0 35px rgba(20,40,28,.16); }
+    .drawer { width: min(430px, 100%); height: 100%; display: flex; flex-direction: column; padding: 24px; background: var(--paper); box-shadow: -12px 0 35px rgba(45,28,19,.16); }
     .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
     .drawer-header h2 { margin: 0; color: var(--forest); font: 30px var(--serif); }
     .icon-button { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: white; cursor: pointer; font-size: 20px; }
@@ -89,6 +89,6 @@
     .subtotal { display: flex; justify-content: space-between; margin-bottom: 13px; color: var(--forest); font-size: 14px; font-weight: 800; }
     .drawer-bottom .button { width: 100%; }
     .demo-note { margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; text-align: center; }
-    .toast { position: fixed; z-index: 30; right: 18px; bottom: 18px; max-width: calc(100% - 36px); padding: 12px 16px; border-radius: 6px; background: var(--forest-deep); color: white; box-shadow: 0 7px 25px rgba(15,32,23,.18); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .toast { position: fixed; z-index: 30; right: 18px; bottom: 18px; max-width: calc(100% - 36px); padding: 12px 16px; border-radius: 6px; background: var(--forest-deep); color: white; box-shadow: 0 7px 25px rgba(45,28,19,.18); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
     .toast.is-visible { opacity: 1; transform: translateY(0); }
     :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
