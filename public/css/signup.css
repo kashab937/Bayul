@@ -11,7 +11,7 @@
       border: 1px solid var(--line);
       border-radius: 10px;
       background: var(--paper);
-      box-shadow: 0 16px 40px rgba(35, 57, 41, .08);
+      box-shadow: 0 16px 40px rgba(71, 39, 23, .08);
     }
     .signup-heading { max-width: 620px; margin-bottom: 30px; }
     .signup-heading .eyebrow { margin-bottom: 10px; }
@@ -33,7 +33,7 @@
       width: 100%;
       min-height: 46px;
       padding: 11px 13px;
-      border: 1px solid #cbd5ca;
+      border: 1px solid #e8d4c7;
       border-radius: 5px;
       background: #fff;
       color: var(--ink);
@@ -43,7 +43,7 @@
     .signup-field textarea { min-height: 100px; resize: vertical; }
     .signup-field input:focus,
     .signup-field select:focus,
-    .signup-field textarea:focus { border-color: var(--leaf); outline: 3px solid rgba(87, 123, 84, .16); }
+    .signup-field textarea:focus { border-color: var(--leaf); outline: 3px solid rgba(201, 75, 11, .16); }
     .signup-field [aria-invalid="true"] { border-color: #b42318; }
     .signup-help { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
     .signup-error {
@@ -60,9 +60,9 @@
     .signup-success {
       margin-top: 24px;
       padding: 20px;
-      border: 1px solid #bdd0bb;
+      border: 1px solid #e8c7b1;
       border-radius: 6px;
-      background: #f2f7ef;
+      background: #fff5ed;
     }
     .signup-success h2 { margin: 0 0 7px; font-size: 23px; }
     .signup-success > p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
@@ -73,8 +73,8 @@
     .signup-return a,
     .signup-footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
     .signup-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-    .signup-footer-inner p { margin: 0; color: #b6c4b8; font-size: 11px; }
-    .signup-footer-inner a { color: #d5dfd6; font-size: 11px; }
+    .signup-footer-inner p { margin: 0; color: #e3c9b9; font-size: 11px; }
+    .signup-footer-inner a { color: #f2e2d8; font-size: 11px; }
     .signup-page [hidden] { display: none !important; }
 
     @media (max-width: 650px) {
