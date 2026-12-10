@@ -1,31 +1,20 @@
 const signupForm = document.querySelector("#signup-form");
-const roleSelect = document.querySelector("#role");
-const interestsLabel = document.querySelector("#interests-label");
-const interestsField = document.querySelector("#interests");
-const interestsHelp = document.querySelector("#interests-help");
+const roleOptions = document.querySelector("#role-options");
+const roleButtons = [...document.querySelectorAll(".role-option")];
+const roleFields = [...document.querySelectorAll("[data-role-fields]")];
+const passwordInput = document.querySelector("#password");
+const passwordToggle = document.querySelector(".password-toggle");
 const signupError = document.querySelector("#signup-error");
 const signupSuccess = document.querySelector("#signup-success");
 const signupSummary = document.querySelector("#signup-summary");
 
-const interestCopy = {
-  seller: {
-    label: "Product categories",
-    placeholder: "For example: organic honey, red rice, or herbal tea",
-    help: "Optional. Tell us what you produce or offer."
-  },
-  buyer: {
-    label: "Sourcing interests",
-    placeholder: "For example: organic ingredients, crafts, or wholesale products",
-    help: "Optional. Tell us what products you are interested in sourcing."
-  }
-};
+let selectedRole = "";
 
-function updateInterestField() {
-  const copy = interestCopy[roleSelect.value];
-  interestsLabel.textContent = copy ? copy.label : "Product categories / sourcing interests";
-  interestsField.placeholder = copy ? copy.placeholder : "";
-  interestsHelp.textContent = copy ? copy.help : "Optional. Tell us what you produce or would like to source.";
-}
+const roleLabels = {
+  buyer: "Buyer",
+  seller: "Seller / Producer",
+  delivery: "Delivery Partner"
+};
 
 function clearFeedback() {
   signupError.hidden = true;
@@ -33,7 +22,27 @@ function clearFeedback() {
   signupSummary.replaceChildren();
 }
 
+function selectRole(role) {
+  selectedRole = role;
+  roleOptions.removeAttribute("aria-invalid");
+
+  roleButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.role === role));
+  });
+
+  roleFields.forEach((group) => {
+    const active = group.dataset.roleFields === role;
+    group.hidden = !active;
+    group.querySelectorAll("input, select, textarea").forEach((field) => {
+      field.disabled = !active;
+      if (active) field.removeAttribute("aria-invalid");
+    });
+  });
+  clearFeedback();
+}
+
 function appendSummaryRow(label, value) {
+  if (!value) return;
   const term = document.createElement("dt");
   const description = document.createElement("dd");
   term.textContent = label;
@@ -41,15 +50,55 @@ function appendSummaryRow(label, value) {
   signupSummary.append(term, description);
 }
 
-const requestedRole = new URLSearchParams(window.location.search).get("role");
-if (requestedRole === "seller" || requestedRole === "buyer") {
-  roleSelect.value = requestedRole;
-}
-updateInterestField();
+function submitRegistration(formData) {
+  appendSummaryRow("Account type", roleLabels[formData.get("role")]);
+  appendSummaryRow("Full name", formData.get("fullName").trim());
+  appendSummaryRow("Email address", formData.get("email").trim());
+  appendSummaryRow("Phone / WhatsApp", formData.get("phone").trim());
 
-roleSelect.addEventListener("change", () => {
-  updateInterestField();
-  clearFeedback();
+  const roleSummary = {
+    buyer: [
+      ["Buyer type", "buyerType"],
+      ["Company / store name", "companyName"],
+      ["Country", "country"],
+      ["City", "city"],
+      ["Product interests", "productInterests"]
+    ],
+    seller: [
+      ["Farm / brand / business name", "businessName"],
+      ["Producer type", "producerType"],
+      ["Dzongkhag", "dzongkhag"],
+      ["Main product categories", "productCategories"],
+      ["Supply type", "supplyType"]
+    ],
+    delivery: [
+      ["Vehicle type", "vehicleType"],
+      ["Operating dzongkhag or route", "operatingRoute"],
+      ["Driving license number", "licenseNumber"]
+    ]
+  };
+
+  roleSummary[selectedRole].forEach(([label, name]) => {
+    const values = formData.getAll(name).map((value) => value.trim()).filter(Boolean);
+    appendSummaryRow(label, values.join(", "));
+  });
+
+  signupSuccess.hidden = false;
+}
+
+roleButtons.forEach((button) => {
+  button.addEventListener("click", () => selectRole(button.dataset.role));
+});
+
+const requestedRole = new URLSearchParams(window.location.search).get("role");
+if (Object.prototype.hasOwnProperty.call(roleLabels, requestedRole)) selectRole(requestedRole);
+
+passwordToggle.addEventListener("click", () => {
+  const showPassword = passwordInput.type === "password";
+  passwordInput.type = showPassword ? "text" : "password";
+  passwordToggle.textContent = showPassword ? "Hide" : "Show";
+  passwordToggle.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
+  passwordToggle.setAttribute("aria-pressed", String(showPassword));
 });
 
 function handleFieldEdit(event) {
@@ -66,9 +115,17 @@ signupForm.addEventListener("submit", (event) => {
   event.preventDefault();
   clearFeedback();
 
-  const fields = signupForm.querySelectorAll("input, select, textarea");
+  if (!selectedRole) {
+    roleOptions.setAttribute("aria-invalid", "true");
+    signupError.textContent = "Choose how you would like to join Bayul.";
+    signupError.hidden = false;
+    roleButtons[0].focus();
+    return;
+  }
+
   let firstInvalidField = null;
-  fields.forEach((field) => {
+  signupForm.querySelectorAll("input, select, textarea").forEach((field) => {
+    if (field.disabled) return;
     if (!field.checkValidity()) {
       field.setAttribute("aria-invalid", "true");
       if (!firstInvalidField) firstInvalidField = field;
@@ -86,18 +143,6 @@ signupForm.addEventListener("submit", (event) => {
   }
 
   const formData = new FormData(signupForm);
-  const roleOption = roleSelect.options[roleSelect.selectedIndex];
-  appendSummaryRow("Account type", roleOption.textContent);
-  appendSummaryRow("Full name", formData.get("fullName").trim());
-
-  const businessName = formData.get("businessName").trim();
-  if (businessName) appendSummaryRow("Business / Farm / Company", businessName);
-
-  appendSummaryRow("Country", formData.get("country").trim());
-  appendSummaryRow("Email", formData.get("email").trim());
-
-  const interests = formData.get("interests").trim();
-  if (interests) appendSummaryRow(interestsLabel.textContent, interests);
-
-  signupSuccess.hidden = false;
+  formData.set("role", selectedRole);
+  submitRegistration(formData);
 });

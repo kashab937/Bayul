@@ -22,9 +22,37 @@
       line-height: 1.1;
     }
     .signup-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+    .role-selector { min-width: 0; margin: 0 0 28px; padding: 0; border: 0; }
+    .role-selector legend,
+    .checkbox-field legend { margin-bottom: 11px; color: var(--forest); font-size: 13px; font-weight: 700; }
+    .role-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .role-option {
+      display: flex;
+      min-height: 116px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 17px;
+      border: 1px solid #e8d4c7;
+      border-radius: 5px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .18s, background .18s, box-shadow .18s;
+    }
+    .role-option:hover,
+    .role-option[aria-pressed="true"] { border-color: var(--leaf); background: #fff7f0; }
+    .role-option[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--leaf); }
+    .role-option:focus-visible,
+    .password-toggle:focus-visible { outline: 3px solid rgba(201, 75, 11, .3); outline-offset: 2px; }
+    .role-option-title { color: var(--forest); font-size: 14px; font-weight: 700; }
+    .role-option-description { color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .role-options[aria-invalid="true"] .role-option { border-color: #b42318; }
     .signup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
     .signup-field { min-width: 0; }
     .signup-field--full { grid-column: 1 / -1; }
+    .role-fields { margin-top: 20px; }
     .signup-field label { display: block; margin-bottom: 7px; color: var(--forest); font-size: 13px; font-weight: 700; }
     .signup-field input,
     .signup-field select,
@@ -45,6 +73,34 @@
     .signup-field select:focus,
     .signup-field textarea:focus { border-color: var(--leaf); outline: 3px solid rgba(201, 75, 11, .16); }
     .signup-field [aria-invalid="true"] { border-color: #b42318; }
+    .optional { color: var(--muted); font-size: 11px; font-weight: 400; }
+    .password-control { display: flex; align-items: stretch; }
+    .password-control input { min-width: 0; border-radius: 5px 0 0 5px; }
+    .password-control input:focus { position: relative; z-index: 1; }
+    .password-toggle {
+      min-width: 66px;
+      border: 1px solid #e8d4c7;
+      border-left: 0;
+      border-radius: 0 5px 5px 0;
+      background: #fff8f1;
+      color: var(--forest);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .checkbox-field { margin: 0; padding: 0; border: 0; }
+    .checkbox-field legend { float: left; width: 100%; padding: 0; }
+    .checkbox-options { display: grid; clear: both; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 14px; }
+    .checkbox-options label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .checkbox-options input[type="checkbox"] { width: 16px; min-height: 16px; height: 16px; flex: 0 0 16px; margin: 0; accent-color: var(--forest); }
     .signup-help { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
     .signup-error {
       margin: 20px 0 0;
@@ -73,6 +129,8 @@
     .signup-return a,
     .signup-footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
     .signup-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .signup-footer-brand { display: inline-flex; align-items: center; gap: 8px; color: #f2e2d8; font-family: var(--serif); font-size: 19px; }
+    .signup-footer-brand img { display: block; object-fit: contain; }
     .signup-footer-inner p { margin: 0; color: #e3c9b9; font-size: 11px; }
     .signup-footer-inner a { color: #f2e2d8; font-size: 11px; }
     .signup-page [hidden] { display: none !important; }
@@ -81,6 +139,10 @@
       .signup-main { padding: 32px 0 48px; }
       .signup-fields { grid-template-columns: 1fr; gap: 16px; }
       .signup-field--full { grid-column: auto; }
+      .role-options { grid-template-columns: 1fr; gap: 9px; }
+      .role-option { min-height: 0; padding: 13px 15px; }
+      .role-fields { margin-top: 16px; }
+      .checkbox-options { grid-template-columns: 1fr; }
       .signup-success dl { grid-template-columns: 1fr; gap: 3px; }
       .signup-success dd { margin-bottom: 8px; }
       .signup-footer-inner { align-items: flex-start; flex-direction: column; }

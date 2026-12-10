@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#b83408">
-  <meta name="description" content="Join Bayul as a Bhutanese seller or an international buyer.">
+  <meta name="description" content="Join Bayul as a buyer, Bhutanese seller or producer, or delivery partner.">
   <title>Join Bayul — Sign up</title>
   <link rel="icon" type="image/png" href="./favicon.png?v=2">
   <link rel="apple-touch-icon" href="./favicon.png?v=2">
@@ -36,46 +36,166 @@
         </div>
 
         <form id="signup-form" novalidate>
-          <div class="signup-fields">
-            <div class="signup-field signup-field--full">
-              <label for="role">Account type</label>
-              <select id="role" name="role" required>
-                <option value="" selected disabled>Choose an account type</option>
-                <option value="seller">Seller or Partner</option>
-                <option value="buyer">Buyer</option>
-              </select>
+          <fieldset class="role-selector">
+            <legend id="role-label">How would you like to join Bayul?</legend>
+            <div class="role-options" role="group" aria-labelledby="role-label" id="role-options">
+              <button class="role-option" type="button" data-role="buyer" aria-pressed="false">
+                <span class="role-option-title">Buyer</span>
+                <span class="role-option-description">Shop or source authentic Bhutanese organic products</span>
+              </button>
+              <button class="role-option" type="button" data-role="seller" aria-pressed="false">
+                <span class="role-option-title">Seller / Producer</span>
+                <span class="role-option-description">List and sell Bhutanese organic products locally or globally</span>
+              </button>
+              <button class="role-option" type="button" data-role="delivery" aria-pressed="false">
+                <span class="role-option-title">Delivery Partner</span>
+                <span class="role-option-description">Deliver local or inter-dzongkhag orders</span>
+              </button>
             </div>
+          </fieldset>
 
+          <div class="signup-fields">
             <div class="signup-field">
-              <label for="full-name">Full name</label>
+              <label for="full-name">Full Name</label>
               <input id="full-name" name="fullName" type="text" autocomplete="name" maxlength="120" required>
             </div>
 
             <div class="signup-field">
-              <label for="business-name">Business / Farm / Company name</label>
-              <input id="business-name" name="businessName" type="text" autocomplete="organization" maxlength="160" required>
-            </div>
-
-            <div class="signup-field">
-              <label for="country">Country</label>
-              <input id="country" name="country" type="text" autocomplete="country-name" maxlength="100" required>
-            </div>
-
-            <div class="signup-field">
-              <label for="email">Email address</label>
+              <label for="email">Email Address</label>
               <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
             </div>
 
-            <div class="signup-field signup-field--full">
-              <label for="password">Password</label>
-              <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="password-help" required>
-              <p class="signup-help" id="password-help">Use at least 8 characters.</p>
+            <div class="signup-field">
+              <label for="phone">Phone / WhatsApp Number</label>
+              <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40" required>
             </div>
 
-            <div class="signup-field signup-field--full">
-              <label for="interests" id="interests-label">Product categories</label>
-              <textarea id="interests" name="interests" rows="3" maxlength="500" aria-describedby="interests-help"></textarea>
-              <p class="signup-help" id="interests-help">Optional. Tell us what you produce or offer.</p>
+            <div class="signup-field">
+              <label for="password">Password</label>
+              <div class="password-control">
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" aria-describedby="password-help" required>
+                <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <p class="signup-help" id="password-help">Use at least 6 characters.</p>
+            </div>
+
+            <div class="role-fields role-fields--buyer signup-fields signup-field--full" data-role-fields="buyer" hidden>
+              <div class="signup-field">
+                <label for="buyer-type">Buyer Type</label>
+                <select id="buyer-type" name="buyerType" required disabled>
+                  <option value="" selected disabled>Select buyer type</option>
+                  <option>Individual Shopper</option>
+                  <option>Retailer / Supermarket</option>
+                  <option>Hotel / Restaurant</option>
+                  <option>International Importer / Wholesaler</option>
+                </select>
+              </div>
+              <div class="signup-field">
+                <label for="company-name">Company / Store Name <span class="optional">(optional)</span></label>
+                <input id="company-name" name="companyName" type="text" autocomplete="organization" maxlength="160" disabled>
+              </div>
+              <div class="signup-field">
+                <label for="buyer-country">Country</label>
+                <input id="buyer-country" name="country" type="text" autocomplete="country-name" maxlength="100" required disabled>
+              </div>
+              <div class="signup-field">
+                <label for="buyer-city">City</label>
+                <input id="buyer-city" name="city" type="text" autocomplete="address-level2" maxlength="100" required disabled>
+              </div>
+              <fieldset class="signup-field signup-field--full checkbox-field">
+                <legend>Product Interests <span class="optional">(optional)</span></legend>
+                <div class="checkbox-options">
+                  <label><input type="checkbox" name="productInterests" value="Wild Honey" disabled> Wild Honey</label>
+                  <label><input type="checkbox" name="productInterests" value="Red Rice & Grains" disabled> Red Rice &amp; Grains</label>
+                  <label><input type="checkbox" name="productInterests" value="Spices & Turmeric" disabled> Spices &amp; Turmeric</label>
+                  <label><input type="checkbox" name="productInterests" value="Cordyceps & Botanicals" disabled> Cordyceps &amp; Botanicals</label>
+                  <label><input type="checkbox" name="productInterests" value="Herbal Teas" disabled> Herbal Teas</label>
+                  <label><input type="checkbox" name="productInterests" value="Textiles & Crafts" disabled> Textiles &amp; Crafts</label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="role-fields signup-fields signup-field--full" data-role-fields="seller" hidden>
+              <div class="signup-field signup-field--full">
+                <label for="business-name">Farm / Brand / Business Name</label>
+                <input id="business-name" name="businessName" type="text" autocomplete="organization" maxlength="160" required disabled>
+              </div>
+              <div class="signup-field">
+                <label for="producer-type">Producer Type</label>
+                <select id="producer-type" name="producerType" required disabled>
+                  <option value="" selected disabled>Select producer type</option>
+                  <option>Individual Farmer / Producer</option>
+                  <option>Agricultural Cooperative</option>
+                  <option>Artisan / Food Processor</option>
+                  <option>Export Partner</option>
+                </select>
+              </div>
+              <div class="signup-field">
+                <label for="dzongkhag">Dzongkhag in Bhutan</label>
+                <select id="dzongkhag" name="dzongkhag" required disabled>
+                  <option value="" selected disabled>Select dzongkhag</option>
+                  <option>Bumthang</option>
+                  <option>Chukha</option>
+                  <option>Dagana</option>
+                  <option>Gasa</option>
+                  <option>Haa</option>
+                  <option>Lhuentse</option>
+                  <option>Mongar</option>
+                  <option>Paro</option>
+                  <option>Pema Gatshel</option>
+                  <option>Punakha</option>
+                  <option>Samdrup Jongkhar</option>
+                  <option>Samtse</option>
+                  <option>Sarpang</option>
+                  <option>Thimphu</option>
+                  <option>Trashigang</option>
+                  <option>Trashiyangtse</option>
+                  <option>Trongsa</option>
+                  <option>Tsirang</option>
+                  <option>Wangdue Phodrang</option>
+                  <option>Zhemgang</option>
+                </select>
+              </div>
+              <fieldset class="signup-field signup-field--full checkbox-field">
+                <legend>Main Product Categories <span class="optional">(optional)</span></legend>
+                <div class="checkbox-options">
+                  <label><input type="checkbox" name="productCategories" value="Wild Honey" disabled> Wild Honey</label>
+                  <label><input type="checkbox" name="productCategories" value="Red Rice & Grains" disabled> Red Rice &amp; Grains</label>
+                  <label><input type="checkbox" name="productCategories" value="Spices & Turmeric" disabled> Spices &amp; Turmeric</label>
+                  <label><input type="checkbox" name="productCategories" value="Cordyceps & Botanicals" disabled> Cordyceps &amp; Botanicals</label>
+                  <label><input type="checkbox" name="productCategories" value="Herbal Teas" disabled> Herbal Teas</label>
+                  <label><input type="checkbox" name="productCategories" value="Textiles & Crafts" disabled> Textiles &amp; Crafts</label>
+                </div>
+              </fieldset>
+              <div class="signup-field signup-field--full">
+                <label for="supply-type">Supply Type</label>
+                <select id="supply-type" name="supplyType" required disabled>
+                  <option value="" selected disabled>Select supply type</option>
+                  <option>Local Retail</option>
+                  <option>Bulk / Wholesale</option>
+                  <option>Both</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="role-fields signup-fields signup-field--full" data-role-fields="delivery" hidden>
+              <div class="signup-field">
+                <label for="vehicle-type">Vehicle Type</label>
+                <select id="vehicle-type" name="vehicleType" disabled>
+                  <option value="" selected>Select vehicle type</option>
+                  <option>Motorbike / Scooter</option>
+                  <option>Car / Taxi</option>
+                  <option>Pickup / Van</option>
+                </select>
+              </div>
+              <div class="signup-field">
+                <label for="operating-route">Operating Dzongkhag or Route</label>
+                <input id="operating-route" name="operatingRoute" type="text" maxlength="160" required disabled>
+              </div>
+              <div class="signup-field signup-field--full">
+                <label for="license-number">Driving License Number</label>
+                <input id="license-number" name="licenseNumber" type="text" maxlength="100" required disabled>
+              </div>
             </div>
           </div>
 
@@ -97,7 +217,11 @@
 
   <footer class="signup-footer">
     <div class="wrap signup-footer-inner">
-      <p>© 2026 Bayul · Thimphu, Bhutan</p>
+      <a class="signup-footer-brand" href="./index.html" aria-label="Bayul home">
+        <img src="./favicon.png" alt="" width="32" height="32">
+        <span>bayul</span>
+      </a>
+      <p>© 2026 Bayul · Shop Smart, Live Better · Thimphu, Bhutan</p>
       <a href="./index.html">Back to Bayul</a>
     </div>
   </footer>
