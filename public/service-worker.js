@@ -1,6 +1,7 @@
-const CACHE_NAME = "bayul-v9";
+const CACHE_NAME = "bayul-v10";
 const APP_SHELL = [
   "./index.html",
+  "./login.html",
   "./signup.html",
   "./offline.html",
   "./manifest.webmanifest",
@@ -8,9 +9,11 @@ const APP_SHELL = [
   "./Img.jpeg",
   "./logo.jpg",
   "./css/style.css",
+  "./css/login.css",
   "./css/signup.css",
   "./css/responsive.css",
   "./js/main.js",
+  "./js/login.js",
   "./js/signup.js",
   "./js/install.js"
 ];

@@ -30,7 +30,7 @@ installButtons.forEach((button) => {
 
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
-  if (installStatus) installStatus.textContent = "Bayul app installed.";
+  if (installStatus) installStatus.textContent = "Bayul app installed. Open it from your home screen to sign in.";
 });
 
 if ("serviceWorker" in navigator) {

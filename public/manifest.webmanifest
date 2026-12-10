@@ -2,7 +2,7 @@
   "name": "Bayul",
   "short_name": "Bayul",
   "description": "Authentic Bhutanese organic products, producers, and global buyers.",
-  "start_url": "./index.html",
+  "start_url": "./login.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fffefa",
