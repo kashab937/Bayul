@@ -53,8 +53,22 @@
           <button class="button login-submit" type="submit">Sign in</button>
         </form>
 
+        <section class="login-demo-access" aria-labelledby="login-demo-title">
+          <h2 id="login-demo-title">Explore a demo account</h2>
+          <p>No account or password needed. Demo actions are not saved.</p>
+          <form id="demo-login-form">
+            <label for="demo-role">Choose a role</label>
+            <select id="demo-role" name="role">
+              <option value="buyer">Buyer</option>
+              <option value="seller">Seller / Producer</option>
+              <option value="delivery">Delivery Partner</option>
+              <option value="admin">Admin</option>
+            </select>
+            <button class="button login-demo-button" type="submit">Continue to demo dashboard</button>
+          </form>
+        </section>
+
         <p class="login-signup">New to Bayul? <a class="button login-signup-button" href="./signup.html">Create your account</a></p>
-        <p class="login-demo-preview">Just exploring? <a href="./dashboard.html?role=buyer">Preview all four dashboards</a></p>
       </section>
     </div>
   </main>

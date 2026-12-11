@@ -62,10 +62,26 @@
   color: #8f1d14;
   font-size: 13px;
 }
+.login-demo-access { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.login-demo-access h2 { margin: 0 0 7px; color: var(--forest); font-size: 20px; }
+.login-demo-access p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+.login-demo-access label { display: block; margin-bottom: 7px; color: var(--forest); font-size: 13px; font-weight: 700; }
+.login-demo-access select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 13px;
+  border: 1px solid #e8d4c7;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.login-demo-access select:focus { border-color: var(--leaf); outline: 3px solid rgba(201, 75, 11, .16); }
+.login-demo-button { width: 100%; margin-top: 12px; cursor: pointer; }
 .login-signup { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 25px 0 0; color: var(--muted); font-size: 13px; }
 .login-signup-button { min-height: 40px; padding: 0 15px; }
-.login-demo-preview { margin: 16px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
-.login-demo-preview a { color: var(--forest); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .login-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .login-footer-brand { display: inline-flex; align-items: center; gap: 8px; color: #f2e2d8; font-family: var(--serif); font-size: 19px; }
 .login-footer-brand img { display: block; object-fit: contain; }
