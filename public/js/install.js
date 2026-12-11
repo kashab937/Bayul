@@ -16,6 +16,29 @@ function isInstalledApp() {
     window.navigator.standalone === true;
 }
 
+function getInstallInstructions() {
+  const userAgent = window.navigator.userAgent;
+  const isAppleTouchDevice = /iphone|ipad|ipod/i.test(userAgent) ||
+    (/macintosh/i.test(userAgent) && window.navigator.maxTouchPoints > 1);
+
+  if (isAppleTouchDevice) {
+    return "Open Bayul in Safari, tap Share, then choose Add to Home Screen.";
+  }
+  if (/electron|code\//i.test(userAgent)) {
+    return "This embedded browser cannot install apps. Open Bayul in Chrome or Edge to install it.";
+  }
+  if (/edg\//i.test(userAgent)) {
+    return "In Edge, open Settings and more, then choose Apps > Install this site as an app.";
+  }
+  if (/chrome|crios/i.test(userAgent)) {
+    return "In Chrome, use the install icon in the address bar or choose Install app from the menu.";
+  }
+  if (/safari/i.test(userAgent) && /macintosh/i.test(userAgent)) {
+    return "In Safari, choose File > Add to Dock.";
+  }
+  return "Open Bayul in a browser that supports app installation, such as Chrome, Edge, or Safari.";
+}
+
 const installed = isInstalledApp();
 document.body.classList.toggle("is-installed-app", installed);
 
@@ -50,10 +73,7 @@ installButtons.forEach((button) => {
         return;
       }
 
-      const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-      setInstallStatus(isIOS
-        ? "Tap Share, then choose Add to Home Screen."
-        : "Choose Install app or Add to Home Screen from your browser menu.");
+      setInstallStatus(getInstallInstructions());
       return;
     }
 
