@@ -40,6 +40,16 @@ window.addEventListener("beforeinstallprompt", (event) => {
 installButtons.forEach((button) => {
   button.addEventListener("click", async () => {
     if (!deferredInstallPrompt) {
+      if (window.location.protocol === "file:" || !window.isSecureContext) {
+        setInstallStatus("Open Bayul from its HTTPS website or a localhost server to install it; local files cannot be installed.");
+        return;
+      }
+
+      if (isInstalledApp()) {
+        setInstallStatus("Bayul is already installed. Open it from your apps list.");
+        return;
+      }
+
       const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
       setInstallStatus(isIOS
         ? "Tap Share, then choose Add to Home Screen."
