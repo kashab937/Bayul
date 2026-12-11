@@ -4,7 +4,7 @@ Bayul is a static HTML, CSS, and JavaScript prototype.
 
 ## Project layout
 
-The website and shopping app are in `public/`. Their styles and scripts are kept in `public/css/` and `public/js/`. The site is installable as a web app; the installed app opens at login, and the signup form is available only inside the app.
+The website and shopping app are in `public/`. Their styles and scripts are kept in `public/css/` and `public/js/`. The site is installable as a web app; the installed app opens at login, and the signup form is available only inside the app. A role-switchable dashboard preview at `dashboard.html` provides sample buyer, seller, delivery, and admin workspaces.
 
 ## Run locally
 

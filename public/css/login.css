@@ -64,6 +64,8 @@
 }
 .login-signup { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 25px 0 0; color: var(--muted); font-size: 13px; }
 .login-signup-button { min-height: 40px; padding: 0 15px; }
+.login-demo-preview { margin: 16px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
+.login-demo-preview a { color: var(--forest); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .login-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .login-footer-brand { display: inline-flex; align-items: center; gap: 8px; color: #f2e2d8; font-family: var(--serif); font-size: 19px; }
 .login-footer-brand img { display: block; object-fit: contain; }

@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b83408">
+  <meta name="description" content="Bayul buyer, seller, delivery partner and admin dashboard previews.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./favicon.png?v=2">
+  <title>Bayul dashboards — Demo</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+  <link rel="stylesheet" href="./css/dashboard.css">
+</head>
+<body class="dashboard-page">
+  <div class="dashboard-app">
+    <header class="dashboard-topbar">
+      <a class="dashboard-brand" href="./index.html" aria-label="Bayul home">
+        <img src="./favicon.png?v=2" alt="">
+        <span><strong>bayul</strong><small>Marketplace workspace</small></span>
+      </a>
+      <div class="dashboard-top-actions">
+        <span class="demo-pill">DEMO DATA</span>
+        <button class="dashboard-icon-button" type="button" aria-label="Notifications">🔔<span class="notification-dot"></span></button>
+        <span class="dashboard-avatar" aria-label="Demo account">KW</span>
+        <a class="dashboard-exit" href="./login.html">Sign out</a>
+      </div>
+    </header>
+
+    <main class="dashboard-main">
+      <div class="dashboard-preview-control">
+        <div>
+          <label for="role-preview">Preview dashboard</label>
+          <p>Switch roles to explore each workspace.</p>
+        </div>
+        <select id="role-preview" aria-label="Choose a dashboard preview">
+          <option value="buyer">Buyer</option>
+          <option value="seller">Seller / Producer</option>
+          <option value="delivery">Delivery partner</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <p class="demo-notice">Sample data only. Dashboard actions are previews and are not saved.</p>
+
+      <section class="dashboard-panel" data-dashboard="buyer" id="buyer-panel">
+        <div class="dashboard-heading">
+          <div>
+            <span class="eyebrow">Buyer workspace</span>
+            <h1>Good morning, Karma</h1>
+            <p>Discover authentic products from Bhutanese makers.</p>
+          </div>
+          <button class="cart-button" type="button" aria-label="Shopping cart">
+            <span aria-hidden="true">🛒</span> Cart <span class="cart-count" id="cart-count">0</span>
+          </button>
+        </div>
+
+        <section class="buyer-search-card" aria-label="Find products">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="product-search" type="search" placeholder="Search authentic Bhutanese products" autocomplete="off">
+          </label>
+          <div class="category-chips" aria-label="Product categories">
+            <button type="button" class="category-chip is-active" data-category-filter="all">All products</button>
+            <button type="button" class="category-chip" data-category-filter="honey">🍯 Wild honey</button>
+            <button type="button" class="category-chip" data-category-filter="grains">🌾 Red rice</button>
+            <button type="button" class="category-chip" data-category-filter="spices">🌿 Spices</button>
+            <button type="button" class="category-chip" data-category-filter="tea">🍵 Herbal tea</button>
+          </div>
+        </section>
+
+        <section id="buyer-products" class="dashboard-section">
+          <div class="section-title-row">
+            <div><h2>Featured products</h2><p>Picked for you from trusted producers</p></div>
+            <button class="text-button" type="button" data-action="view-all-products">View all <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="product-grid">
+            <article class="product-card" data-product-category="honey">
+              <div class="product-art art-honey"><span aria-hidden="true">🍯</span><small>BUMTHANG</small></div>
+              <div class="product-card-body">
+                <span class="product-origin">Bumthang · 100% organic</span>
+                <h3>Bumthang Wild Forest Honey</h3>
+                <p>Raw, high-altitude honey</p>
+                <div class="product-buy-row"><strong>BTN 650 <small>/ 500g</small></strong><button type="button" class="add-cart-button" data-action="add-cart" aria-label="Add Bumthang Wild Forest Honey to cart">Add to cart</button></div>
+              </div>
+            </article>
+            <article class="product-card" data-product-category="grains">
+              <div class="product-art art-rice"><span aria-hidden="true">🌾</span><small>PARO</small></div>
+              <div class="product-card-body">
+                <span class="product-origin">Paro · Heritage grain</span>
+                <h3>Bhutanese Red Rice</h3>
+                <p>Nutty, naturally rich whole grain</p>
+                <div class="product-buy-row"><strong>BTN 280 <small>/ 1kg</small></strong><button type="button" class="add-cart-button" data-action="add-cart" aria-label="Add Bhutanese Red Rice to cart">Add to cart</button></div>
+              </div>
+            </article>
+            <article class="product-card" data-product-category="spices">
+              <div class="product-art art-spice"><span aria-hidden="true">🌶️</span><small>TSIRANG</small></div>
+              <div class="product-card-body">
+                <span class="product-origin">Tsirang · Organic certified</span>
+                <h3>Organic Turmeric Powder</h3>
+                <p>Sun-dried and stone-ground</p>
+                <div class="product-buy-row"><strong>BTN 180 <small>/ 250g</small></strong><button type="button" class="add-cart-button" data-action="add-cart" aria-label="Add Organic Turmeric Powder to cart">Add to cart</button></div>
+              </div>
+            </article>
+            <article class="product-card" data-product-category="tea">
+              <div class="product-art art-tea"><span aria-hidden="true">🍵</span><small>HAA</small></div>
+              <div class="product-card-body">
+                <span class="product-origin">Haa · Wild harvested</span>
+                <h3>Himalayan Herbal Tea</h3>
+                <p>Fragrant wild botanicals</p>
+                <div class="product-buy-row"><strong>BTN 320 <small>/ 100g</small></strong><button type="button" class="add-cart-button" data-action="add-cart" aria-label="Add Himalayan Herbal Tea to cart">Add to cart</button></div>
+              </div>
+            </article>
+          </div>
+          <p id="no-products" class="empty-state" hidden>No products match that search.</p>
+        </section>
+
+        <section class="dashboard-section buyer-lower-grid">
+          <article class="dashboard-card" id="buyer-orders">
+            <div class="section-title-row"><div><h2>Your latest order</h2><p>Order #BY-4108 · 2 items</p></div><span class="status-pill status-transit">On the way</span></div>
+            <div class="progress-track"><span></span></div>
+            <div class="order-progress"><span>Confirmed</span><span>Picked up</span><strong>Delivery today</strong></div>
+            <a class="card-link" href="./login.html">View order details <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="dashboard-card buyer-seller-prompt" id="buyer-sell">
+            <span class="eyebrow">Grow with Bayul</span>
+            <h2>Are you a producer?</h2>
+            <p>Share your products with buyers who value Bhutanese craftsmanship.</p>
+            <button class="outline-button" type="button" data-switch-role="seller">Explore seller dashboard</button>
+          </article>
+        </section>
+
+        <nav class="dashboard-bottom-nav" aria-label="Buyer dashboard navigation">
+          <a class="is-current" href="#buyer-products"><span aria-hidden="true">⌂</span>Shop</a>
+          <a href="#buyer-orders"><span aria-hidden="true">▤</span>Orders</a>
+          <a href="#buyer-sell" data-switch-role="seller"><span aria-hidden="true">＋</span>Sell</a>
+          <a href="#buyer-orders"><span aria-hidden="true">↗</span>Delivery</a>
+          <a href="#buyer-profile"><span aria-hidden="true">○</span>Profile</a>
+        </nav>
+        <span id="buyer-profile" class="anchor-target"></span>
+      </section>
+
+      <section class="dashboard-panel" data-dashboard="seller" id="seller-panel" hidden>
+        <div class="dashboard-heading">
+          <div>
+            <span class="eyebrow">Seller dashboard</span>
+            <h1>Tashi Delek, Karma</h1>
+            <p>Tashi Delek Bumthang Organics <span class="verified-badge">✓ Verified</span></p>
+          </div>
+          <button class="button" type="button" data-action="open-product-dialog"><span aria-hidden="true">＋</span> Add new product</button>
+        </div>
+
+        <section id="seller-home" class="stat-grid">
+          <article class="stat-card"><span>Gross sales</span><strong>Nu. 48,250</strong><small class="trend-up">↑ 12% this week</small></article>
+          <article class="stat-card"><span>Net payout</span><strong>Nu. 43,425</strong><small>90% after 10% platform fee</small></article>
+          <article class="stat-card"><span>Active listings</span><strong id="active-listings">18 products</strong><small><span class="status-dot"></span> 2 pending review</small></article>
+          <article class="stat-card"><span>Pending orders</span><strong id="seller-pending-count">3 orders</strong><small>Needs your attention</small></article>
+        </section>
+
+        <section id="seller-orders" class="dashboard-section">
+          <div class="section-title-row"><div><h2>Incoming orders</h2><p>Review and prepare recent customer orders</p></div><button type="button" class="text-button" data-action="seller-orders-filter">View all <span aria-hidden="true">→</span></button></div>
+          <div class="order-list">
+            <article class="order-card seller-order">
+              <div class="order-card-top"><div><strong>#BYL-3042</strong><span> · 10 min ago</span></div><span class="status-pill status-pending order-status">New order</span></div>
+              <div class="order-card-content"><div><h3>Sonam Wangdi <small>(Thimphu)</small></h3><p>2 × Pure Bumthang Wild Honey (500g)<br>1 × Bhutanese Red Rice (1kg)</p></div><strong>Nu. 1,650 <small>· Cash on delivery</small></strong></div>
+              <div class="order-actions"><button type="button" class="button compact-button" data-action="accept-order">Accept order</button><button type="button" class="outline-button compact-button" data-action="order-details">View details</button></div>
+            </article>
+            <article class="order-card seller-order">
+              <div class="order-card-top"><div><strong>#BYL-3039</strong><span> · 45 min ago</span></div><span class="status-pill status-accepted order-status">Accepted</span></div>
+              <div class="order-card-content"><div><h3>Dechen Zangmo <small>(Paro)</small></h3><p>1 × Organic Turmeric Powder (250g)<br>1 × Herbal Tsheringma Tea</p></div><strong>Nu. 780 <small>· Paid by bank transfer</small></strong></div>
+              <div class="order-actions"><button type="button" class="button compact-button" data-action="ready-pickup">Mark ready for pickup</button><button type="button" class="outline-button compact-button" data-action="order-details">View details</button></div>
+            </article>
+            <article class="order-card seller-order">
+              <div class="order-card-top"><div><strong>#BYL-3035</strong><span> · 2 hours ago</span></div><span class="status-pill status-pending order-status">New order</span></div>
+              <div class="order-card-content"><div><h3>Pema Choden <small>(Punakha)</small></h3><p>3 × Bumthang Wild Forest Honey (500g)</p></div><strong>Nu. 1,950 <small>· Cash on delivery</small></strong></div>
+              <div class="order-actions"><button type="button" class="button compact-button" data-action="accept-order">Accept order</button><button type="button" class="outline-button compact-button" data-action="order-details">View details</button></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="seller-products" class="dashboard-section dashboard-card">
+          <div class="section-title-row"><div><h2>Your products</h2><p>Manage the items shown to Bayul buyers</p></div><button type="button" class="outline-button compact-button" data-action="open-product-dialog">＋ Add product</button></div>
+          <div class="seller-product-list" id="seller-product-list">
+            <div class="seller-product-row"><span class="mini-product-icon art-honey">🍯</span><strong>Bumthang Wild Forest Honey</strong><span>Nu. 650</span><span class="status-pill status-live">Live</span></div>
+            <div class="seller-product-row"><span class="mini-product-icon art-rice">🌾</span><strong>Bhutanese Red Rice</strong><span>Nu. 280</span><span class="status-pill status-live">Live</span></div>
+          </div>
+        </section>
+
+        <section id="seller-earnings" class="dashboard-section seller-earnings-card">
+          <div><span class="eyebrow">This month</span><h2>Your earnings at a glance</h2><p>Estimated next payout: <strong>Nu. 8,640</strong> on 15 Dec</p></div>
+          <div class="earnings-bars" aria-label="Weekly sales: 55, 74, 62, and 90 percent">
+            <span style="height:45%"></span><span style="height:66%"></span><span style="height:55%"></span><span style="height:82%"></span><span style="height:68%"></span><span style="height:94%"></span><span style="height:75%"></span>
+          </div>
+        </section>
+
+        <nav class="dashboard-bottom-nav" aria-label="Seller dashboard navigation">
+          <a class="is-current" href="#seller-home"><span aria-hidden="true">⌂</span>Home</a>
+          <a href="#seller-orders"><span aria-hidden="true">▤</span>Orders</a>
+          <a href="#seller-products"><span aria-hidden="true">◇</span>Products</a>
+          <a href="#seller-earnings"><span aria-hidden="true">▥</span>Earnings</a>
+          <a href="#seller-home"><span aria-hidden="true">○</span>Account</a>
+        </nav>
+      </section>
+
+      <section class="dashboard-panel" data-dashboard="delivery" id="delivery-panel" hidden>
+        <div class="dashboard-heading">
+          <div>
+            <span class="eyebrow">Delivery partner</span>
+            <h1>Kuzuzangpo, Karma!</h1>
+            <p>Your next pickup is just around the corner.</p>
+          </div>
+          <button class="online-toggle is-online" type="button" id="online-toggle" aria-pressed="true"><span class="status-dot"></span><span id="online-label">Online</span><span class="toggle-knob"></span></button>
+        </div>
+
+        <section id="delivery-earnings" class="delivery-earnings-card">
+          <div class="delivery-earnings-top"><div><span>Today's earnings</span><strong>BTN 1,450</strong><small>4 deliveries completed · 28 km travelled</small></div><span class="earnings-mark" aria-hidden="true">✳</span></div>
+          <div class="delivery-earnings-bottom"><span>Trips: <strong>BTN 1,120</strong></span><span>Tips: <strong>BTN 330</strong></span><span>★ 4.9 rating</span></div>
+        </section>
+
+        <section id="delivery-pickups" class="dashboard-section">
+          <div class="delivery-tabs" role="tablist" aria-label="Delivery requests">
+            <button class="delivery-tab is-active" type="button" role="tab" aria-selected="true" data-delivery-filter="available">Available <span data-count-for="available">3</span></button>
+            <button class="delivery-tab" type="button" role="tab" aria-selected="false" data-delivery-filter="active">Active <span data-count-for="active">1</span></button>
+            <button class="delivery-tab" type="button" role="tab" aria-selected="false" data-delivery-filter="completed">Completed <span data-count-for="completed">1</span></button>
+          </div>
+          <div class="delivery-list">
+            <article class="delivery-card" data-delivery-state="available">
+              <div class="delivery-card-top"><div><span class="order-number">Order #BY-4082</span><span> · 14.2 kg (Bulk wholesale)</span></div><strong class="payout-pill">BTN 350 payout</strong></div>
+              <p class="delivery-origin"><span aria-hidden="true">●</span> Bumthang Organic Honey Coop · Jakar, Bumthang Dzongkhag</p>
+              <p class="delivery-destination"><span aria-hidden="true">⚑</span> Hotel Cholay Khangzang · Thimphu</p>
+              <div class="delivery-meta"><span>Distance: 12.5 km</span><span>Hub route</span><span>Est. time: 45 min</span></div>
+              <button type="button" class="button delivery-action" data-action="accept-delivery">Accept delivery <span aria-hidden="true">→</span></button>
+            </article>
+            <article class="delivery-card" data-delivery-state="available">
+              <div class="delivery-card-top"><div><span class="order-number">Order #BY-4105</span><span> · 4.5 kg (Retail)</span></div><strong class="payout-pill">BTN 180 payout</strong></div>
+              <p class="delivery-origin"><span aria-hidden="true">●</span> Tsirang Agricultural Farmers · Damphu, Tsirang Dzongkhag</p>
+              <p class="delivery-destination"><span aria-hidden="true">⚑</span> Changzamtog · Thimphu</p>
+              <div class="delivery-meta"><span>Distance: 8 km</span><span>City route</span><span>Est. time: 30 min</span></div>
+              <button type="button" class="button delivery-action" data-action="accept-delivery">Accept delivery <span aria-hidden="true">→</span></button>
+            </article>
+            <article class="delivery-card" data-delivery-state="available">
+              <div class="delivery-card-top"><div><span class="order-number">Order #BY-4109</span><span> · 2.1 kg (Retail)</span></div><strong class="payout-pill">BTN 120 payout</strong></div>
+              <p class="delivery-origin"><span aria-hidden="true">●</span> Paro Farmers Market · Paro</p>
+              <p class="delivery-destination"><span aria-hidden="true">⚑</span> Babesa · Thimphu</p>
+              <div class="delivery-meta"><span>Distance: 5.2 km</span><span>City route</span><span>Est. time: 25 min</span></div>
+              <button type="button" class="button delivery-action" data-action="accept-delivery">Accept delivery <span aria-hidden="true">→</span></button>
+            </article>
+            <article class="delivery-card" data-delivery-state="active">
+              <div class="delivery-card-top"><div><span class="order-number">Order #BY-4078</span><span> · 6.8 kg (Retail)</span></div><strong class="payout-pill">BTN 220 payout</strong></div>
+              <p class="delivery-origin"><span aria-hidden="true">●</span> Haa Herbal Collective · Haa</p>
+              <p class="delivery-destination"><span aria-hidden="true">⚑</span> Motithang · Thimphu</p>
+              <div class="delivery-meta"><span>Picked up 10:45 AM</span><span>On route</span></div>
+              <button type="button" class="button delivery-action" data-action="complete-delivery">Mark delivered</button>
+            </article>
+            <article class="delivery-card" data-delivery-state="completed">
+              <div class="delivery-card-top"><div><span class="order-number">Order #BY-4061</span><span> · Completed today</span></div><strong class="payout-pill">BTN 160 payout</strong></div>
+              <p class="delivery-origin"><span aria-hidden="true">●</span> Punakha Red Rice Cooperative · Punakha</p>
+              <p class="delivery-destination"><span aria-hidden="true">⚑</span> Taba · Thimphu</p>
+              <div class="delivery-meta"><span>Delivered 9:30 AM</span><span>Customer rated ★★★★★</span></div>
+              <span class="status-pill status-live">Completed</span>
+            </article>
+            <p class="empty-state" id="delivery-empty" hidden>No deliveries in this tab.</p>
+          </div>
+        </section>
+
+        <section id="delivery-trips" class="dashboard-section dashboard-card">
+          <div class="section-title-row"><div><h2>My trips</h2><p>Today · 4 completed deliveries</p></div><span class="status-pill status-live">On track</span></div>
+          <div class="trip-summary"><strong>28 km</strong><span>travelled today</span><strong>BTN 1,450</strong><span>earned today</span></div>
+        </section>
+
+        <nav class="dashboard-bottom-nav" aria-label="Delivery dashboard navigation">
+          <a class="is-current" href="#delivery-pickups"><span aria-hidden="true">⌖</span>Pickups</a>
+          <a href="#delivery-trips"><span aria-hidden="true">↗</span>My trips</a>
+          <a href="#delivery-earnings"><span aria-hidden="true">▥</span>Earnings</a>
+          <a href="#delivery-trips"><span aria-hidden="true">○</span>Profile</a>
+        </nav>
+      </section>
+
+      <section class="dashboard-panel" data-dashboard="admin" id="admin-panel" hidden>
+        <div class="dashboard-heading">
+          <div>
+            <span class="eyebrow">Platform administration</span>
+            <h1>Good morning, Admin</h1>
+            <p>Here’s what’s happening across Bayul today.</p>
+          </div>
+          <span class="admin-date">Friday, December 11, 2026</span>
+        </div>
+
+        <section id="admin-overview" class="stat-grid admin-stat-grid">
+          <article class="stat-card"><span>Platform GMV <small>this month</small></span><strong>Nu. 328,450</strong><small class="trend-up">↑ 8.4% from last month</small></article>
+          <article class="stat-card"><span>Registered users</span><strong>4</strong><small>1 buyer · 1 seller · 1 delivery partner · 1 admin</small></article>
+          <article class="stat-card"><span>Pending approvals</span><strong id="pending-approvals">3</strong><small>Seller and product reviews</small></article>
+          <article class="stat-card"><span>Active orders</span><strong>28</strong><small><span class="status-dot"></span> 6 need attention</small></article>
+        </section>
+
+        <section id="admin-approvals" class="dashboard-section">
+          <div class="section-title-row"><div><h2>Review queue</h2><p>Items waiting for admin approval</p></div><span class="status-pill status-pending"><span id="queue-count">3</span> to review</span></div>
+          <div class="approval-grid">
+            <article class="approval-card" data-approval>
+              <div class="approval-icon">🏢</div><div class="approval-content"><span class="approval-type">SELLER VERIFICATION</span><h3>Bumthang Honey Cooperative</h3><p>Cooperative · Bumthang<br>Submitted 2 hours ago</p><div class="approval-actions"><button type="button" class="button compact-button" data-action="approve-item">Approve</button><button type="button" class="outline-button compact-button" data-action="review-item">Review</button></div></div>
+            </article>
+            <article class="approval-card" data-approval>
+              <div class="approval-icon">🌿</div><div class="approval-content"><span class="approval-type">SELLER VERIFICATION</span><h3>Himalayan Herbals</h3><p>Small business · Haa<br>Submitted yesterday</p><div class="approval-actions"><button type="button" class="button compact-button" data-action="approve-item">Approve</button><button type="button" class="outline-button compact-button" data-action="review-item">Review</button></div></div>
+            </article>
+            <article class="approval-card" data-approval>
+              <div class="approval-icon">📦</div><div class="approval-content"><span class="approval-type">PRODUCT LISTING</span><h3>Wild Forest Honey · 500g</h3><p>By Tashi Delek Bumthang Organics<br>Submitted 4 hours ago</p><div class="approval-actions"><button type="button" class="button compact-button" data-action="approve-item">Approve</button><button type="button" class="outline-button compact-button" data-action="review-item">Review</button></div></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="admin-users" class="dashboard-section dashboard-card">
+          <div class="section-title-row"><div><h2>Recent users</h2><p>Latest account activity across the marketplace</p></div><button class="text-button" type="button" data-action="view-users">View all <span aria-hidden="true">→</span></button></div>
+          <div class="table-wrap">
+            <table class="user-table">
+              <thead><tr><th>User</th><th>Account type</th><th>Joined</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Dechen Zangmo</strong><small>dechen@example.bt</small></td><td><span class="role-label role-buyer">Buyer</span></td><td>Today</td><td><span class="status-pill status-live">Active</span></td></tr>
+                <tr><td><strong>Bumthang Honey Cooperative</strong><small>honey@example.bt</small></td><td><span class="role-label role-seller">Seller</span></td><td>Today</td><td><span class="status-pill status-pending">Review</span></td></tr>
+                <tr><td><strong>Karma Dorji</strong><small>karma@example.bt</small></td><td><span class="role-label role-delivery">Delivery</span></td><td>Yesterday</td><td><span class="status-pill status-live">Active</span></td></tr>
+                <tr><td><strong>Karma Wangmo</strong><small>admin@bayul.bt</small></td><td><span class="role-label role-admin">Admin</span></td><td>Dec 9</td><td><span class="status-pill status-live">Active</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="admin-orders" class="dashboard-section dashboard-card admin-orders">
+          <div class="section-title-row"><div><h2>Marketplace health</h2><p>Orders and fulfilment at a glance</p></div><span class="status-pill status-live">Live overview</span></div>
+          <div class="health-grid">
+            <div><span>Awaiting seller</span><strong>8</strong><small>Orders not yet accepted</small></div>
+            <div><span>Ready for pickup</span><strong>5</strong><small>Delivery partners needed</small></div>
+            <div><span>In transit</span><strong>15</strong><small>Moving to customers</small></div>
+          </div>
+        </section>
+
+        <nav class="dashboard-bottom-nav" aria-label="Admin dashboard navigation">
+          <a class="is-current" href="#admin-overview"><span aria-hidden="true">⌂</span>Overview</a>
+          <a href="#admin-approvals"><span aria-hidden="true">✓</span>Approvals</a>
+          <a href="#admin-users"><span aria-hidden="true">♙</span>Users</a>
+          <a href="#admin-orders"><span aria-hidden="true">▤</span>Orders</a>
+        </nav>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="product-dialog" id="product-dialog" aria-labelledby="product-dialog-title">
+    <form id="product-form">
+      <div class="dialog-heading"><div><span class="eyebrow">Seller tools</span><h2 id="product-dialog-title">Add a product</h2></div><button class="dialog-close" type="button" data-action="close-product-dialog" aria-label="Close dialog">×</button></div>
+      <label>Product name<input name="productName" type="text" maxlength="80" placeholder="e.g. Bumthang Wild Honey" required></label>
+      <div class="dialog-fields"><label>Price (Nu.)<input name="productPrice" type="number" min="1" step="1" placeholder="650" required></label><label>Category<select name="productCategory"><option>Organic food</option><option>Herbal tea</option><option>Spices</option><option>Crafts</option></select></label></div>
+      <button class="button dialog-submit" type="submit">Add to demo listing</button>
+      <p class="dialog-note">This preview is local only; nothing is published or saved.</p>
+    </form>
+  </dialog>
+  <p class="dashboard-toast" id="dashboard-toast" role="status" aria-live="polite"></p>
+
+  <script defer src="./js/dashboard.js"></script>
+</body>
+</html>
