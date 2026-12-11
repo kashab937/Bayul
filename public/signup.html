@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#b83408">
   <meta name="description" content="Join Bayul as a buyer, Bhutanese seller or producer, or delivery partner.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bayul">
+  <link rel="manifest" href="./manifest.webmanifest">
   <title>Join Bayul — Sign up</title>
   <link rel="icon" type="image/png" href="./favicon.png?v=2">
+  <link rel="apple-touch-icon" href="./favicon.png?v=2">
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/responsive.css">
   <link rel="stylesheet" href="./css/signup.css">
@@ -27,7 +31,19 @@
 
   <main class="signup-main">
     <div class="wrap signup-wrap">
-      <section class="signup-card" aria-labelledby="signup-title">
+      <section class="signup-card" id="app-required" aria-labelledby="app-required-title">
+        <div class="signup-heading">
+          <span class="eyebrow">Bayul app</span>
+          <h1 id="app-required-title">Sign up inside the app</h1>
+          <p>Install Bayul, then open it from your home screen or apps list to create your account.</p>
+        </div>
+        <div class="button-row">
+          <button class="button install-button" type="button">Install Bayul app <span class="arrow" aria-hidden="true">↓</span></button>
+          <span class="install-status" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="signup-card" id="signup-app-content" aria-labelledby="signup-title" hidden>
         <div class="signup-heading">
           <span class="eyebrow">Join the Bayul community</span>
           <h1 id="signup-title">Create your account</h1>
@@ -210,7 +226,7 @@
         </section>
       </section>
 
-      <p class="signup-return">Already have an account? <a href="./login.html">Sign in</a>.</p>
+      <p class="signup-return" id="signup-app-return" hidden>Already have an account? <a href="./login.html">Sign in</a>.</p>
     </div>
   </main>
 
@@ -227,5 +243,6 @@
 
   <script defer src="./js/main.js"></script>
   <script defer src="./js/signup.js"></script>
+  <script defer src="./js/install.js"></script>
 </body>
 </html>
