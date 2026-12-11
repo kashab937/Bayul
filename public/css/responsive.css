@@ -41,8 +41,6 @@
       .impact-grid { padding-block: 60px; }
       .impact-points { gap: 9px; }
       .contact-inner { align-items: flex-start; flex-direction: column; }
-      .app-download-inner { grid-template-columns: 1fr; gap: 22px; }
-      .app-download-actions { align-items: flex-start; }
       .footer-row { align-items: flex-start; flex-direction: column; }
       .footer-socials { flex-wrap: wrap; }
     }

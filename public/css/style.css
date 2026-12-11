@@ -234,23 +234,6 @@
     .growth-card p { margin: 0; color: var(--muted); font-size: 12px; }
     .contact { padding: 72px 0; background: #ffead8; }
     .contact-inner { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
-    .app-download {
-      background: var(--forest);
-      color: white;
-    }
-    .app-download-inner {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: center;
-      gap: 38px;
-    }
-    .app-download .eyebrow { color: #ffd2a8; }
-    .app-download h2 { margin-bottom: 10px; color: white; }
-    .app-download p { max-width: 620px; margin: 0; color: #f3d9ca; }
-    .app-download-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-    .app-download-actions .button { min-width: 190px; border-color: #ffbd76; background: #ffbd76; color: var(--forest-deep); }
-    .app-download-actions .button:hover { background: #ffd09b; }
-    .install-status { min-height: 18px; color: #f3d9ca; font-size: 11px; }
     .contact h2 { max-width: 600px; margin: 8px 0 8px; font-size: clamp(32px, 4vw, 43px); }
     .contact p { margin: 0; color: var(--muted); font-size: 13px; }
     footer { padding: 33px 0; background: #000; color: #f2e2d8; }
