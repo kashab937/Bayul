@@ -5,6 +5,7 @@
       background: var(--cream);
     }
     .signup-main { flex: 1; padding: 56px 0 64px; }
+    .signup-page.is-installed-app .signup-main { padding-block: 32px; }
     .signup-wrap { max-width: 900px; }
     .signup-card {
       padding: clamp(24px, 5vw, 46px);

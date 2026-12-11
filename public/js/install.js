@@ -18,6 +18,13 @@ function isInstalledApp() {
 
 if (appRequired && signupAppContent) {
   const installed = isInstalledApp();
+  document.body.classList.toggle("is-installed-app", installed);
+  if (installed) {
+    const siteHeader = document.querySelector(".site-header");
+    const signupFooter = document.querySelector(".signup-footer");
+    if (siteHeader) siteHeader.remove();
+    if (signupFooter) signupFooter.remove();
+  }
   appRequired.hidden = installed;
   signupAppContent.hidden = !installed;
   signupAppReturn.hidden = !installed;
