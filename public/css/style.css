@@ -126,8 +126,6 @@
     .button.secondary { background: transparent; color: var(--forest); }
     .button.secondary:hover { background: #fff0e3; }
     .button .arrow { font-size: 17px; line-height: 1; }
-    .install-status { flex-basis: 100%; color: var(--muted); font-size: 12px; }
-    .install-status:empty { display: none; }
     .principles { border-bottom: 1px solid var(--line); background: var(--paper); }
     .principle-row { display: grid; grid-template-columns: repeat(4, 1fr); padding: 23px 0; }
     .principle {
