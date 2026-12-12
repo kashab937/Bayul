@@ -1,11 +1,15 @@
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open("bayul-v17").then((cache) =>
+    caches.open("bayul-v18").then((cache) =>
       cache.addAll([
         "./index.html",
         "./login.html",
         "./signup.html",
         "./dashboard.html",
+        "./app/index.html",
+        "./app/css/app.css",
+        "./app/js/app.js",
+        "./app/js/firebase-config.js",
         "./manifest.webmanifest",
         "./favicon.png?v=2",
         "./icons/icon-192.png",
@@ -31,7 +35,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key.startsWith("bayul-") && key !== "bayul-v17").map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith("bayul-") && key !== "bayul-v18").map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
@@ -44,7 +48,7 @@ self.addEventListener("fetch", (event) => {
       cached || fetch(event.request).then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open("bayul-v17").then((cache) => cache.put(event.request, copy));
+          caches.open("bayul-v18").then((cache) => cache.put(event.request, copy));
         }
         return response;
       }).catch((error) => {

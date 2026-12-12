@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b83408">
+  <meta name="description" content="Sign in to the Bayul marketplace.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" type="image/png" href="../favicon.png?v=2">
+  <title>Bayul Marketplace</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body class="marketplace-app">
+  <header class="app-header">
+    <a class="app-brand" href="./index.html" aria-label="Bayul app home">
+      <img src="../favicon.png?v=2" alt="">
+      <span>bayul<small>Marketplace</small></span>
+    </a>
+    <div class="app-account">
+      <span id="account-label" hidden></span>
+      <button id="logout-button" class="app-button app-button--quiet" type="button" hidden>Log Out</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section id="auth-view" class="auth-panel" aria-labelledby="auth-title">
+      <div class="auth-heading">
+        <p class="app-eyebrow">Bayul marketplace</p>
+        <h1 id="auth-title">Log in or create an account</h1>
+        <p>Access your Buyer, Seller, or Admin workspace.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Account access">
+        <button id="login-tab" class="auth-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="login-panel">Log In</button>
+        <button id="signup-tab" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="signup-panel">Create Account</button>
+      </div>
+
+      <div id="auth-status" class="app-message" role="status" aria-live="polite" hidden></div>
+
+      <form id="login-panel" class="auth-form" aria-labelledby="login-tab">
+        <div class="app-field">
+          <label for="login-email">Email address</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+        </div>
+        <div class="app-field">
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="app-button" type="submit">Log In</button>
+      </form>
+
+      <form id="signup-panel" class="auth-form" aria-labelledby="signup-tab" hidden>
+        <fieldset class="role-options">
+          <legend>Choose an account type</legend>
+          <label class="role-choice">
+            <input type="radio" name="role" value="buyer" checked>
+            <span><strong>Buyer</strong><small>Shop Bhutanese products and track orders.</small></span>
+          </label>
+          <label class="role-choice">
+            <input type="radio" name="role" value="seller">
+            <span><strong>Seller / Producer</strong><small>List products and manage incoming orders.</small></span>
+          </label>
+        </fieldset>
+        <div class="app-field">
+          <label for="signup-name">Full name</label>
+          <input id="signup-name" name="fullName" type="text" autocomplete="name" maxlength="120" required>
+        </div>
+        <div class="app-field">
+          <label for="signup-email">Email address</label>
+          <input id="signup-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+        </div>
+        <div class="app-field">
+          <label for="signup-phone">Phone</label>
+          <input id="signup-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" required>
+        </div>
+        <div class="app-field">
+          <label for="signup-location">Dzongkhag or city</label>
+          <input id="signup-location" name="dzongkhagOrCity" type="text" autocomplete="address-level2" maxlength="120" required>
+        </div>
+        <div class="app-field">
+          <label for="signup-password">Password</label>
+          <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
+        </div>
+        <button class="app-button" type="submit">Create Account</button>
+      </form>
+    </section>
+
+    <section id="workspace-view" class="workspace" aria-live="polite" hidden>
+      <div id="workspace-message" class="app-message" role="status" aria-live="polite" hidden></div>
+      <div id="workspace-content"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

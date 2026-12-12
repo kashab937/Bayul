@@ -1,13 +1,22 @@
 # Bayul
 
-Bayul is a static HTML, CSS, and JavaScript prototype.
+Bayul is a static HTML, CSS, and JavaScript marketplace frontend using Firebase Authentication and Cloud Firestore.
 
 ## Project layout
 
-The website and shopping app are in `public/`. Their styles and scripts are kept in `public/css/` and `public/js/`. The site is installable as a web app; the installed app opens at login, and account signup is available in both the browser and installed app. Login has a demo-access option for the sample buyer, seller, delivery, and admin dashboards. Demo access is not real authentication; credentials are not checked or stored, and demo actions are not saved. Signup is a frontend preview and does not create or save accounts.
+The marketing website and Firebase-powered marketplace app are in `public/`. The app entry point is `public/app/index.html`; it supports Buyer, Seller / Producer, and Admin accounts. Email/password authentication, user profiles, seller approval, product listings, and order records use the Firebase project configured in `public/app/js/firebase-config.js`. Marketplace orders calculate a 10% platform fee and 90% seller payout; payment collection is not implemented.
+
+## Firebase setup
+
+1. In the Firebase console for `bayul-marketplace`, enable **Authentication → Email/Password** and create a **Cloud Firestore** database.
+2. Deploy the repository's Firestore rules with the Firebase CLI: `firebase deploy --only firestore:rules --project bayul-marketplace`.
+3. Create a normal Buyer or Seller account through the app. To provision the first Admin, find that account's UID in Authentication and change its `users/{uid}` document's `role` to `admin` in the Firestore console. Admin accounts cannot be self-selected in signup.
+4. Approve Seller accounts from the Admin dashboard before they can add products.
+
+Firebase web configuration is public by design. Access control is enforced by `firestore.rules`; deploy and review those rules before production use. Configure the Firebase project's authorized domains to include the deployed Bayul domain.
 
 ## Run locally
 
 Serve the `public/` directory with a local HTTP server and open its `index.html`. PWA installation requires HTTPS or localhost; opening the HTML directly as a `file://` URL will not enable it.
 
-The shop is a demo only: it does not process orders, payments, or delivery.
+The app records order requests and inventory changes but does not process payments, refunds, shipping, or delivery.
