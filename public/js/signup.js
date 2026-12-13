@@ -194,7 +194,9 @@ signupForm.addEventListener("submit", async (event) => {
     if (selectedRole === "seller") {
       batch.set(doc(db, "seller_profiles", credential.user.uid), {
         fullName,
+        businessName: String(formData.get("businessName") || "").trim() || fullName,
         email,
+        dzongkhag: String(formData.get("dzongkhag") || "").trim(),
         dzongkhagOrCity,
         isVerified: false,
         createdAt: serverTimestamp()
