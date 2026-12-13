@@ -1,10 +1,10 @@
+import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { auth } from "../app/js/firebase-config.js";
+
 const loginForm = document.querySelector("#login-form");
 const loginPassword = document.querySelector("#login-password");
 const loginPasswordToggle = document.querySelector(".login-password-toggle");
 const loginStatus = document.querySelector("#login-status");
-const demoLoginForm = document.querySelector("#demo-login-form");
-const demoRole = document.querySelector("#demo-role");
-const demoRoles = new Set(["buyer", "seller", "delivery", "admin"]);
 
 loginPasswordToggle.addEventListener("click", () => {
   const showPassword = loginPassword.type === "password";
@@ -14,21 +14,28 @@ loginPasswordToggle.addEventListener("click", () => {
   loginPasswordToggle.setAttribute("aria-pressed", String(showPassword));
 });
 
-loginForm.addEventListener("submit", (event) => {
+loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  loginStatus.textContent = "Sign-in is not connected yet. Your credentials have not been sent or saved.";
+  const email = document.querySelector("#login-email").value.trim();
+  const password = loginPassword.value;
+  const submitButton = loginForm.querySelector('button[type="submit"]');
+
+  submitButton.disabled = true;
+  loginStatus.textContent = "Signing in...";
   loginStatus.hidden = false;
-});
 
-demoLoginForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  if (!demoRoles.has(demoRole.value)) {
-    loginStatus.textContent = "Choose a valid demo role.";
-    loginStatus.hidden = false;
-    return;
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    window.location.assign("./app/index.html");
+  } catch (error) {
+    const messages = {
+      "auth/invalid-credential": "Email or password is incorrect.",
+      "auth/user-disabled": "This account has been disabled.",
+      "auth/too-many-requests": "Too many attempts. Please wait and try again.",
+      "auth/network-request-failed": "Network error. Check your connection and try again."
+    };
+    loginStatus.textContent = messages[error.code] || "Could not sign in. Please try again.";
+  } finally {
+    submitButton.disabled = false;
   }
-
-  const dashboardUrl = new URL("./dashboard.html", window.location.href);
-  dashboardUrl.searchParams.set("role", demoRole.value);
-  window.location.assign(dashboardUrl);
 });

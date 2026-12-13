@@ -1,11 +1,10 @@
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open("bayul-v18").then((cache) =>
+    caches.open("bayul-v19").then((cache) =>
       cache.addAll([
         "./index.html",
         "./login.html",
         "./signup.html",
-        "./dashboard.html",
         "./app/index.html",
         "./app/css/app.css",
         "./app/js/app.js",
@@ -21,11 +20,9 @@ self.addEventListener("install", (event) => {
         "./css/login.css",
         "./css/signup.css",
         "./css/responsive.css",
-        "./css/dashboard.css",
         "./js/main.js",
         "./js/login.js",
         "./js/signup.js",
-        "./js/dashboard.js",
         "./js/install.js"
       ])
     ).then(() => self.skipWaiting())
@@ -35,7 +32,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key.startsWith("bayul-") && key !== "bayul-v18").map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith("bayul-") && key !== "bayul-v19").map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
@@ -48,7 +45,7 @@ self.addEventListener("fetch", (event) => {
       cached || fetch(event.request).then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open("bayul-v18").then((cache) => cache.put(event.request, copy));
+          caches.open("bayul-v19").then((cache) => cache.put(event.request, copy));
         }
         return response;
       }).catch((error) => {
