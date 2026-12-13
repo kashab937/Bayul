@@ -71,7 +71,8 @@ service cloud.firestore {
         && request.resource.data.dzongkhagOrCity == getAfter(userPath(uid)).data.dzongkhagOrCity
         && request.resource.data.isVerified == false
         && request.resource.data.createdAt == request.time;
-      allow get, list: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow get, list: if isAdmin()
+        || (signedIn() && (request.auth.uid == uid || hasRole("buyer")));
       allow update: if isAdmin()
         && resource.data.isVerified == false
         && request.resource.data.isVerified == true
@@ -121,13 +122,14 @@ service cloud.firestore {
         && request.resource.data.isAvailable is bool
         && request.resource.data.status in ["active", "hidden"];
       allow update: if hasRole("buyer")
-        && resource.data.status == "active"
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["stock", "lastOrderId"])
+        && (resource.data.status == "active" || resource.data.isAvailable == true)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["stock", "stockQty", "lastOrderId"])
         && request.resource.data.stock is int
-        && request.resource.data.stock == resource.data.stock - 1
+        && request.resource.data.stockQty is int
+        && request.resource.data.stock == request.resource.data.stockQty
+        && request.resource.data.stock < resource.data.stock
         && request.resource.data.lastOrderId is string
         && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId))
-        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.productId == productId
         && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.buyerId == request.auth.uid;
       allow delete: if hasRole("seller") && resource.data.sellerId == request.auth.uid;
     }
@@ -140,32 +142,25 @@ service cloud.firestore {
         ));
       allow create: if hasRole("buyer")
         && request.resource.data.keys().hasAll([
-          "buyerId", "productId", "productName", "sellerId", "quantity", "unitPrice",
-          "subtotal", "platformFee", "sellerPayout", "status", "createdAt"
+          "buyerId", "sellerId", "items", "quantity", "subtotal",
+          "platformFee", "sellerPayout", "status", "createdAt"
         ])
         && request.resource.data.keys().hasOnly([
-          "buyerId", "productId", "productName", "sellerId", "quantity", "unitPrice",
-          "subtotal", "platformFee", "sellerPayout", "status", "createdAt",
-          "buyerName", "buyerEmail", "buyerPhone", "deliveryLocation", "buyerDzongkhag"
+          "buyerId", "buyerName", "buyerEmail", "buyerPhone", "deliveryLocation",
+          "buyerDzongkhag", "fulfillmentMethod", "sellerId", "items", "quantity",
+          "subtotal", "platformFee", "sellerPayout", "status", "createdAt"
         ])
         && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
         && request.resource.data.quantity is int
-        && request.resource.data.quantity == 1
+        && request.resource.data.quantity > 0
         && request.resource.data.status == "pending"
         && request.resource.data.createdAt == request.time
-        && request.resource.data.productId is string
-        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
-        && existsAfter(/databases/$(database)/documents/products/$(request.resource.data.productId))
-        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.status == "active"
-        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.sellerId == request.resource.data.sellerId
-        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.name == request.resource.data.productName
-        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.price == request.resource.data.unitPrice
-        && request.resource.data.subtotal == request.resource.data.unitPrice * request.resource.data.quantity
         && request.resource.data.platformFee == request.resource.data.subtotal * 0.1
         && request.resource.data.sellerPayout == request.resource.data.subtotal * 0.9
-        && getAfter(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.stock
-          == get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.stock - request.resource.data.quantity
-        && getAfter(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.lastOrderId == orderId;
+        && exists(sellerProfilePath(request.resource.data.sellerId))
+        && get(sellerProfilePath(request.resource.data.sellerId)).data.isVerified == true;
       allow update: if hasRole("seller")
         && resource.data.sellerId == request.auth.uid
         && request.resource.data.updatedAt == request.time
@@ -173,6 +168,14 @@ service cloud.firestore {
         && (
           (resource.data.status == "pending" && request.resource.data.status == "confirmed")
           || (resource.data.status == "confirmed" && request.resource.data.status == "dispatched")
+          || (resource.data.status == "dispatched" && request.resource.data.status == "delivered")
+        );
+      allow update: if hasRole("buyer")
+        && resource.data.buyerId == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt"])
+        && (
+          (resource.data.status == "pending" && request.resource.data.status == "cancelled")
           || (resource.data.status == "dispatched" && request.resource.data.status == "delivered")
         );
       allow delete: if false;

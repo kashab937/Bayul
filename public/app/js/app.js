@@ -28,6 +28,15 @@ const authStatus = document.querySelector("#auth-status");
 const workspaceMessage = document.querySelector("#workspace-message");
 const accountLabel = document.querySelector("#account-label");
 const logoutButton = document.querySelector("#logout-button");
+const buyerCartButton = document.querySelector("#buyer-cart-button");
+const buyerCartCount = document.querySelector("#buyer-cart-count");
+const cartOverlay = document.querySelector("#cart-overlay");
+const cartDrawer = document.querySelector("#cart-drawer");
+const cartCloseButton = document.querySelector("#cart-close-button");
+const cartItems = document.querySelector("#cart-items");
+const cartCheckoutForm = document.querySelector("#cart-checkout-form");
+const cartTotal = document.querySelector("#cart-total");
+const placeOrderButton = document.querySelector("#place-order-button");
 const loginPanel = document.querySelector("#login-panel");
 const signupPanel = document.querySelector("#signup-panel");
 const loginTab = document.querySelector("#login-tab");
@@ -38,6 +47,8 @@ let currentProfile = null;
 let authRequest = 0;
 let creatingAccount = false;
 const subscriptions = [];
+let buyerCart = new Map();
+let buyerPricingMode = "retail";
 
 function setMessage(element, message, kind) {
   element.textContent = message;
@@ -215,85 +226,152 @@ function renderOrderItem(order, options) {
 
 function renderBuyerDashboard() {
   workspaceContent.replaceChildren(
-    workspaceHeading("Buyer Shop & My Orders", `Welcome, ${currentProfile.fullName}. Browse approved listings and view your orders.`)
+    workspaceHeading("Buyer Shop & My Orders", `Welcome, ${currentProfile.fullName}. Discover verified organic producers across Bhutan.`)
   );
-  const grid = element("div", "workspace-grid");
-  const productsCard = sectionCard("Shop products", "Listings from verified Bayul sellers.", true);
-  const productsList = element("div", "workspace-list");
-  productsCard.append(productsList);
-  const ordersCard = sectionCard("My orders", "Your recent marketplace order requests.");
-  const ordersList = element("div", "workspace-list");
+
+  const grid = element("div", "buyer-workspace-grid");
+  const productsCard = sectionCard("Shop products", "Fresh listings from verified Bayul producers.", true);
+  productsCard.classList.add("buyer-products-card");
+  const filterBar = element("div", "buyer-filter-bar");
+  filterBar.innerHTML = `
+    <div class="app-field buyer-search-field">
+      <label for="buyer-product-search">Search products</label>
+      <input id="buyer-product-search" type="search" placeholder="Search name or description">
+    </div>
+    <div class="app-field buyer-origin-filter">
+      <label for="buyer-origin-filter">Dzongkhag</label>
+      <select id="buyer-origin-filter"><option value="All">All Dzongkhags</option>${DZONGKHAGS.map((item) => `<option value="${item}">${item}</option>`).join("")}</select>
+    </div>
+    <div class="buyer-pricing-toggle" aria-label="Pricing mode">
+      <button type="button" class="is-active" data-pricing="retail">Retail</button>
+      <button type="button" data-pricing="wholesale">Wholesale</button>
+    </div>
+  `;
+  const pills = element("div", "buyer-category-pills");
+  ["All", ...PRODUCT_CATEGORIES].forEach((category) => {
+    const pill = element("button", `buyer-category-pill${category === "All" ? " is-active" : ""}`, category);
+    pill.type = "button";
+    pill.dataset.category = category;
+    pill.addEventListener("click", () => {
+      pills.querySelectorAll(".buyer-category-pill").forEach((item) => item.classList.remove("is-active"));
+      pill.classList.add("is-active");
+      renderCatalog();
+    });
+    pills.append(pill);
+  });
+  const productsGrid = element("div", "buyer-product-grid");
+  productsCard.append(filterBar, pills, productsGrid);
+
+  const ordersCard = sectionCard("My Orders", "Track fulfillment and delivery progress.");
+  ordersCard.classList.add("buyer-orders-card");
+  const ordersList = element("div", "buyer-orders-list");
   ordersCard.append(ordersList);
   grid.append(productsCard, ordersCard);
   workspaceContent.append(grid);
 
-  watch(query(collection(db, "products"), where("status", "==", "active")), (products) => {
-    if (!products.length) {
-      emptyMessage(productsList, "No active products are available yet.");
+  let catalogProducts = [];
+  const sellerProfiles = new Map();
+
+  async function renderCatalog() {
+    const search = filterBar.querySelector("#buyer-product-search").value.trim().toLowerCase();
+    const origin = filterBar.querySelector("#buyer-origin-filter").value;
+    const category = pills.querySelector(".is-active")?.dataset.category || "All";
+    const filtered = catalogProducts.filter((product) => {
+      const seller = sellerProfiles.get(product.sellerId);
+      if (!seller || seller.isVerified !== true) return false;
+      if (category !== "All" && product.category !== category) return false;
+      if (origin !== "All" && product.originDzongkhag !== origin) return false;
+      const haystack = `${product.name || ""} ${product.description || ""} ${product.category || ""}`.toLowerCase();
+      return !search || haystack.includes(search);
+    });
+
+    if (!filtered.length) {
+      productsGrid.replaceChildren(element("p", "workspace-empty", "No products match your filters."));
       return;
     }
-    productsList.replaceChildren();
-    products.forEach((product) => {
-      const item = element("article", "workspace-item");
-      const details = document.createElement("div");
-      details.append(element("h3", "", product.name));
-      details.append(element("p", "", `${product.description || "Bhutanese product"} · ${product.stock} in stock`));
-      const meta = element("div", "item-meta");
-      meta.append(element("strong", "", money(product.price)));
-      const orderButton = element("button", "app-button", "Place order");
-      orderButton.type = "button";
-      orderButton.disabled = product.stock < 1;
-      orderButton.addEventListener("click", async () => {
-        orderButton.disabled = true;
-        try {
-          const orderRef = doc(collection(db, "orders"));
-          const productRef = doc(db, "products", product.id);
-          await runTransaction(db, async (transaction) => {
-            const productSnapshot = await transaction.get(productRef);
-            if (!productSnapshot.exists()) throw new Error("This product is no longer available.");
-            const freshProduct = productSnapshot.data();
-            if (freshProduct.status !== "active" || freshProduct.stock < 1) {
-              throw new Error("This product is currently unavailable.");
-            }
-            const quantity = 1;
-            const subtotal = Math.round(Number(freshProduct.price) * quantity * 100) / 100;
-            const platformFee = subtotal * 0.1;
-            const sellerPayout = subtotal * 0.9;
-            transaction.update(productRef, {
-              stock: freshProduct.stock - quantity,
-              lastOrderId: orderRef.id
-            });
-            transaction.set(orderRef, {
-              buyerId: currentUser.uid,
-              buyerName: currentProfile.fullName || "",
-              buyerEmail: currentProfile.email || currentUser.email || "",
-              buyerPhone: currentProfile.phone || "",
-              deliveryLocation: currentProfile.dzongkhagOrCity || "",
-              buyerDzongkhag: currentProfile.dzongkhagOrCity || "",
-              productId: productSnapshot.id,
-              productName: freshProduct.name,
-              sellerId: freshProduct.sellerId,
-              quantity,
-              unitPrice: Number(freshProduct.price),
-              subtotal,
-              platformFee,
-              sellerPayout,
-              status: "pending",
-              createdAt: serverTimestamp()
-            });
-          });
-          setMessage(workspaceMessage, "Order placed. Payment processing is not enabled yet.", "info");
-        } catch (error) {
-          console.error("Could not place the order.", error);
-          setMessage(workspaceMessage, firebaseMessage(error), "error");
-        } finally {
-          orderButton.disabled = false;
+    productsGrid.replaceChildren();
+    filtered.forEach((product) => {
+      const stock = Number(product.stockQty ?? product.stock ?? 0);
+      const retailPrice = Number(product.retailPrice ?? product.price ?? 0);
+      const wholesalePrice = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
+      const minQty = Number(product.minWholesaleQty ?? product.minOrderQty ?? 1);
+      const seller = sellerProfiles.get(product.sellerId);
+      const card = element("article", "buyer-product-card");
+      const image = element("div", "buyer-product-image");
+      if (product.imageUrl) {
+        const preview = document.createElement("img");
+        preview.src = product.imageUrl;
+        preview.alt = product.name || "Organic product";
+        image.append(preview);
+      } else {
+        image.append(element("span", "", "Bayul organic"));
+      }
+      const body = element("div", "buyer-product-body");
+      const badges = element("div", "buyer-product-badges");
+      badges.append(element("span", "buyer-origin-badge", product.originDzongkhag || "Bhutan"));
+      badges.append(element("span", "buyer-tag-badge", product.harvestTag || "Organic"));
+      body.append(badges);
+      body.append(element("h3", "", product.name || "Untitled product"));
+      body.append(element("p", "buyer-seller-name", `Verified Producer: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
+      const prices = element("div", "buyer-price-block");
+      if (buyerPricingMode === "wholesale" && wholesalePrice != null) {
+        prices.append(element("strong", "", `Wholesale ${money(wholesalePrice)}`));
+        prices.append(element("span", "", `Retail ${money(retailPrice)} · min qty ${minQty}`));
+      } else {
+        prices.append(element("strong", "", `Retail ${money(retailPrice)}`));
+        if (wholesalePrice != null) {
+          prices.append(element("span", "", `Wholesale ${money(wholesalePrice)} · min ${minQty}`));
         }
+      }
+      body.append(prices);
+      body.append(element("p", "buyer-stock", `${stock} ${product.unit || "items"} available`));
+      const actions = element("div", "buyer-card-actions");
+      const quantityLabel = element("label", "buyer-quantity");
+      quantityLabel.append(element("span", "", "Qty"));
+      const quantity = document.createElement("input");
+      quantity.type = "number";
+      quantity.min = "1";
+      quantity.step = "1";
+      quantity.max = String(Math.max(1, stock));
+      quantity.value = "1";
+      quantityLabel.append(quantity);
+      const add = element("button", "app-button", "Add to Cart");
+      add.type = "button";
+      add.disabled = stock < 1;
+      add.addEventListener("click", () => {
+        const requested = Math.max(1, Math.min(stock, Number(quantity.value) || 1));
+        const existing = buyerCart.get(product.id);
+        const nextQuantity = Math.min(stock, (existing?.quantity || 0) + requested);
+        buyerCart.set(product.id, { product, quantity: nextQuantity });
+        renderCart();
+        openCart();
       });
-      meta.append(orderButton);
-      item.append(details, meta);
-      productsList.append(item);
+      actions.append(quantityLabel, add);
+      body.append(actions);
+      card.append(image, body);
+      productsGrid.append(card);
     });
+  }
+
+  filterBar.querySelector("#buyer-product-search").addEventListener("input", renderCatalog);
+  filterBar.querySelector("#buyer-origin-filter").addEventListener("change", renderCatalog);
+  filterBar.querySelectorAll("[data-pricing]").forEach((button) => {
+    button.addEventListener("click", () => {
+      buyerPricingMode = button.dataset.pricing;
+      filterBar.querySelectorAll("[data-pricing]").forEach((item) => item.classList.toggle("is-active", item === button));
+      renderCatalog();
+    });
+  });
+
+  watch(query(collection(db, "products"), where("isAvailable", "==", true)), async (products) => {
+    catalogProducts = products;
+    const sellerIds = [...new Set(products.map((product) => product.sellerId).filter(Boolean))];
+    await Promise.all(sellerIds.map(async (sellerId) => {
+      if (sellerProfiles.has(sellerId)) return;
+      const snapshot = await getDoc(doc(db, "seller_profiles", sellerId));
+      sellerProfiles.set(sellerId, snapshot.exists() ? snapshot.data() : null);
+    }));
+    await renderCatalog();
   });
 
   watch(query(collection(db, "orders"), where("buyerId", "==", currentUser.uid)), (orders) => {
@@ -302,8 +380,254 @@ function renderBuyerDashboard() {
       emptyMessage(ordersList, "You have not placed any orders yet.");
       return;
     }
-    ordersList.replaceChildren(...orders.map((order) => renderOrderItem(order, {})));
+    ordersList.replaceChildren();
+    orders.forEach((order) => renderBuyerOrder(order, ordersList));
   });
+}
+
+function effectiveUnitPrice(product, quantity) {
+  const retail = Number(product.retailPrice ?? product.price ?? 0);
+  const wholesale = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
+  const minQty = Number(product.minWholesaleQty ?? product.minOrderQty ?? 1);
+  if (wholesale != null && quantity >= minQty) return wholesale;
+  return retail;
+}
+
+function updateBuyerCartCount() {
+  const count = [...buyerCart.values()].reduce((sum, item) => sum + item.quantity, 0);
+  buyerCartCount.textContent = String(count);
+  buyerCartButton.hidden = currentProfile?.role !== "buyer";
+}
+
+function openCart() {
+  cartOverlay.hidden = false;
+  cartDrawer.hidden = false;
+  cartDrawer.setAttribute("aria-hidden", "false");
+  requestAnimationFrame(() => cartDrawer.classList.add("is-open"));
+}
+
+function closeCart() {
+  cartDrawer.classList.remove("is-open");
+  cartDrawer.setAttribute("aria-hidden", "true");
+  cartOverlay.hidden = true;
+  window.setTimeout(() => {
+    if (!cartDrawer.classList.contains("is-open")) cartDrawer.hidden = true;
+  }, 180);
+}
+
+function renderCart() {
+  updateBuyerCartCount();
+  if (!buyerCart.size) {
+    cartItems.replaceChildren(element("p", "buyer-cart-empty", "Your cart is empty."));
+  } else {
+    cartItems.replaceChildren();
+  }
+  let cartSubtotal = 0;
+  buyerCart.forEach((item, productId) => {
+    const { product, quantity } = item;
+    const unitPrice = effectiveUnitPrice(product, quantity);
+    const lineTotal = Math.round(unitPrice * quantity * 100) / 100;
+    cartSubtotal += lineTotal;
+    if (!buyerCart.size) return;
+    const row = element("article", "buyer-cart-item");
+    const thumb = element("div", "buyer-cart-thumb");
+    if (product.imageUrl) {
+      const image = document.createElement("img");
+      image.src = product.imageUrl;
+      image.alt = product.name || "Product";
+      thumb.append(image);
+    } else {
+      thumb.append(element("span", "", "Bayul"));
+    }
+    const copy = element("div", "buyer-cart-copy");
+    copy.append(element("h4", "", product.name || "Product"));
+    copy.append(element("p", "", `${money(unitPrice)} each${unitPrice !== Number(product.retailPrice ?? product.price) ? " · Wholesale" : ""}`));
+    const controls = element("div", "buyer-cart-controls");
+    const qty = document.createElement("input");
+    qty.type = "number";
+    qty.min = "1";
+    qty.step = "1";
+    const stock = Number(product.stockQty ?? product.stock ?? 1);
+    qty.max = String(stock);
+    qty.value = String(quantity);
+    qty.addEventListener("change", () => {
+      const nextQty = Math.max(1, Math.min(stock, Number(qty.value) || 1));
+      buyerCart.set(productId, { product, quantity: nextQty });
+      renderCart();
+    });
+    const remove = element("button", "buyer-cart-remove", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", () => {
+      buyerCart.delete(productId);
+      renderCart();
+    });
+    controls.append(qty, remove);
+    copy.append(controls);
+    row.append(thumb, copy, element("strong", "buyer-cart-line-total", money(lineTotal)));
+    cartItems.append(row);
+  });
+  cartSubtotal = Math.round(cartSubtotal * 100) / 100;
+  cartTotal.textContent = money(cartSubtotal);
+  placeOrderButton.disabled = buyerCart.size === 0;
+}
+
+async function placeBuyerCartOrder(event) {
+  event.preventDefault();
+  if (!buyerCart.size) return;
+  const values = new FormData(cartCheckoutForm);
+  const recipientPhone = String(values.get("recipientPhone")).trim();
+  const deliveryAddress = String(values.get("deliveryAddress")).trim();
+  const fulfillmentMethod = String(values.get("fulfillmentMethod"));
+  if (!recipientPhone || !deliveryAddress) {
+    setMessage(workspaceMessage, "Enter the recipient phone and delivery address.", "error");
+    return;
+  }
+  placeOrderButton.disabled = true;
+  try {
+    await runTransaction(db, async (transaction) => {
+      const groups = new Map();
+      buyerCart.forEach((item) => {
+        if (!groups.has(item.product.sellerId)) groups.set(item.product.sellerId, []);
+        groups.get(item.product.sellerId).push(item);
+      });
+
+      for (const [sellerId, items] of groups) {
+        const orderRef = doc(collection(db, "orders"));
+        let subtotal = 0;
+        const orderItems = [];
+        for (const item of items) {
+          const productRef = doc(db, "products", item.product.id);
+          const snapshot = await transaction.get(productRef);
+          if (!snapshot.exists()) throw new Error(`${item.product.name || "A product"} is no longer available.`);
+          const fresh = snapshot.data();
+          const stock = Number(fresh.stockQty ?? fresh.stock ?? 0);
+          if (fresh.isAvailable !== true || fresh.status === "hidden" || stock < item.quantity) {
+            throw new Error(`${fresh.name || "A product"} does not have enough stock.`);
+          }
+          const unitPrice = effectiveUnitPrice(fresh, item.quantity);
+          const lineTotal = Math.round(unitPrice * item.quantity * 100) / 100;
+          subtotal += lineTotal;
+          const nextStock = stock - item.quantity;
+          transaction.update(productRef, {
+            stock: nextStock,
+            stockQty: nextStock,
+            lastOrderId: orderRef.id
+          });
+          orderItems.push({
+            productId: item.product.id,
+            productName: fresh.name,
+            quantity: item.quantity,
+            unit: fresh.unit || "",
+            unitPrice,
+            subtotal: lineTotal
+          });
+        }
+        subtotal = Math.round(subtotal * 100) / 100;
+        transaction.set(orderRef, {
+          buyerId: currentUser.uid,
+          buyerName: currentProfile.fullName || "",
+          buyerEmail: currentProfile.email || currentUser.email || "",
+          buyerPhone: recipientPhone,
+          deliveryLocation: deliveryAddress,
+          buyerDzongkhag: deliveryAddress,
+          fulfillmentMethod,
+          sellerId,
+          items: orderItems,
+          quantity: orderItems.reduce((sum, item) => sum + item.quantity, 0),
+          subtotal,
+          platformFee: subtotal * 0.1,
+          sellerPayout: subtotal * 0.9,
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+      }
+    });
+    buyerCart = new Map();
+    renderCart();
+    closeCart();
+    setMessage(workspaceMessage, "Order placed successfully.", "info");
+  } catch (error) {
+    console.error("Could not place the cart order.", error);
+    setMessage(workspaceMessage, firebaseMessage(error), "error");
+  } finally {
+    placeOrderButton.disabled = false;
+  }
+}
+
+function renderBuyerOrder(order, list) {
+  const card = element("article", "buyer-order-card");
+  const status = order.status || "pending";
+  const statusIndex = ["pending", "confirmed", "dispatched", "delivered"].indexOf(status);
+  const head = element("div", "buyer-order-head");
+  head.append(element("h3", "", `Order · ${formatDate(order.createdAt)}`));
+  head.append(element("span", "status-label", status));
+
+  const items = Array.isArray(order.items) ? order.items : [{
+    productName: order.productName,
+    quantity: order.quantity,
+    unitPrice: order.unitPrice,
+    subtotal: order.subtotal
+  }];
+  const summary = element("div", "buyer-order-summary");
+  items.forEach((item) => {
+    summary.append(element("p", "buyer-order-item", `${item.productName || "Product"} × ${item.quantity || 1}${item.unit ? ` ${item.unit}` : ""} · ${money(item.subtotal ?? (item.unitPrice || 0) * (item.quantity || 1))}`));
+  });
+  summary.append(element("strong", "buyer-order-total", `Total ${money(order.subtotal || 0)}`));
+
+  const details = element("p", "buyer-order-details");
+  details.textContent = `Fulfillment: ${order.fulfillmentMethod || "Seller-Arranged Delivery"} · Delivery: ${order.deliveryLocation || "Not provided"}`;
+
+  const progress = element("div", "buyer-order-progress");
+  ["Pending", "Confirmed", "Dispatched", "Delivered"].forEach((label, index) => {
+    const step = element("div", `buyer-progress-step${index <= statusIndex ? " is-active" : ""}${status === "cancelled" ? " is-cancelled" : ""}`);
+    step.append(element("span", "", String(index + 1)), element("small", "", label));
+    progress.append(step);
+  });
+  if (status === "cancelled") {
+    progress.append(element("span", "buyer-cancelled-label", "Cancelled"));
+  }
+
+  const actions = element("div", "buyer-order-actions");
+  if (status === "pending") {
+    const cancel = element("button", "buyer-cancel-button", "Cancel Order");
+    cancel.type = "button";
+    cancel.addEventListener("click", async () => {
+      cancel.disabled = true;
+      try {
+        await updateDoc(doc(db, "orders", order.id), {
+          status: "cancelled",
+          updatedAt: serverTimestamp()
+        });
+        setMessage(workspaceMessage, "Order cancelled.", "info");
+      } catch (error) {
+        console.error("Could not cancel the order.", error);
+        setMessage(workspaceMessage, firebaseMessage(error), "error");
+        cancel.disabled = false;
+      }
+    });
+    actions.append(cancel);
+  }
+  if (status === "dispatched") {
+    const confirm = element("button", "app-button", "Confirm Delivered");
+    confirm.type = "button";
+    confirm.addEventListener("click", async () => {
+      confirm.disabled = true;
+      try {
+        await updateDoc(doc(db, "orders", order.id), {
+          status: "delivered",
+          updatedAt: serverTimestamp()
+        });
+        setMessage(workspaceMessage, "Delivery confirmed.", "info");
+      } catch (error) {
+        console.error("Could not confirm delivery.", error);
+        setMessage(workspaceMessage, firebaseMessage(error), "error");
+        confirm.disabled = false;
+      }
+    });
+    actions.append(confirm);
+  }
+  card.append(head, summary, details, progress, actions);
+  list.append(card);
 }
 
 function renderSellerDashboard() {
@@ -745,7 +1069,21 @@ async function showWorkspace(user, requestId) {
   }
 
   setMessage(workspaceMessage, "", "info");
-  if (currentProfile.role === "buyer") renderBuyerDashboard();
+  if (currentProfile.role === "buyer") {
+    buyerCartButton.hidden = false;
+    buyerCart = new Map();
+    renderCart();
+    if (cartCheckoutForm) {
+      const phoneInput = cartCheckoutForm.querySelector('[name="recipientPhone"]');
+      const addressInput = cartCheckoutForm.querySelector('[name="deliveryAddress"]');
+      if (phoneInput) phoneInput.value = currentProfile.phone || "";
+      if (addressInput) addressInput.value = currentProfile.dzongkhagOrCity || "";
+    }
+    renderBuyerDashboard();
+  } else {
+    buyerCartButton.hidden = true;
+    closeCart();
+  }
   if (currentProfile.role === "seller") renderSellerDashboard();
   if (currentProfile.role === "admin") renderAdminDashboard();
 }
@@ -755,6 +1093,9 @@ function showSignedOut() {
   stopSubscriptions();
   currentUser = null;
   currentProfile = null;
+  buyerCart = new Map();
+  buyerCartButton.hidden = true;
+  closeCart();
   workspaceView.hidden = true;
   authView.hidden = false;
   logoutButton.hidden = true;
@@ -765,6 +1106,10 @@ function showSignedOut() {
 
 loginTab.addEventListener("click", () => setAuthMode("login"));
 signupTab.addEventListener("click", () => setAuthMode("signup"));
+buyerCartButton.addEventListener("click", openCart);
+cartCloseButton.addEventListener("click", closeCart);
+cartOverlay.addEventListener("click", closeCart);
+cartCheckoutForm.addEventListener("submit", placeBuyerCartOrder);
 
 loginPanel.addEventListener("submit", async (event) => {
   event.preventDefault();

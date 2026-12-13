@@ -20,6 +20,9 @@
     </a>
     <div class="app-account">
       <span id="account-label" hidden></span>
+      <button id="buyer-cart-button" class="app-button app-button--quiet" type="button" hidden>
+        Cart <span id="buyer-cart-count" class="buyer-cart-count">0</span>
+      </button>
       <button id="logout-button" class="app-button app-button--quiet" type="button" hidden>Log Out</button>
     </div>
   </header>
@@ -92,6 +95,40 @@
       <div id="workspace-content"></div>
     </section>
   </main>
+  <div id="cart-overlay" class="buyer-cart-overlay" hidden></div>
+  <aside id="cart-drawer" class="buyer-cart-drawer" aria-label="Shopping cart" aria-hidden="true" hidden>
+    <div class="buyer-cart-header">
+      <div>
+        <p class="app-eyebrow">Bayul basket</p>
+        <h2>Your Cart</h2>
+      </div>
+      <button id="cart-close-button" class="buyer-cart-close" type="button" aria-label="Close cart">&times;</button>
+    </div>
+    <div id="cart-items" class="buyer-cart-items"></div>
+    <form id="cart-checkout-form" class="buyer-cart-checkout">
+      <h3>Checkout details</h3>
+      <div class="app-field">
+        <label for="recipient-phone">Recipient Phone</label>
+        <input id="recipient-phone" name="recipientPhone" type="tel" autocomplete="tel" required>
+      </div>
+      <div class="app-field">
+        <label for="delivery-address">Delivery Address / Dzongkhag</label>
+        <input id="delivery-address" name="deliveryAddress" maxlength="180" required>
+      </div>
+      <div class="app-field">
+        <label for="fulfillment-method">Fulfillment Method</label>
+        <select id="fulfillment-method" name="fulfillmentMethod" required>
+          <option value="Seller-Arranged Delivery">Seller-Arranged Delivery</option>
+          <option value="Farm / Hub Pickup">Farm / Hub Pickup</option>
+        </select>
+      </div>
+      <div class="buyer-cart-total">
+        <span>Total</span>
+        <strong id="cart-total">Nu. 0.00</strong>
+      </div>
+      <button id="place-order-button" class="app-button buyer-place-order" type="submit">Place Order</button>
+    </form>
+  </aside>
 
   <script type="module" src="./js/app.js"></script>
 </body>
