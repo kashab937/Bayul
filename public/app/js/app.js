@@ -146,6 +146,77 @@ const PRODUCT_CATEGORIES = [
   "Natural Oils"
 ];
 
+const BUYER_CATEGORY_SHORTCUTS = [
+  { label: "Fruits", icon: "🍎", category: "Fruits" },
+  { label: "Vegetables", icon: "🥬", category: "Vegetables" },
+  { label: "Dairy", icon: "🥛", category: "Dairy" },
+  { label: "Pantry", icon: "🫙", category: "Pantry" },
+  { label: "Snacks", icon: "🥜", category: "Snacks" }
+];
+
+const DUMMY_PRODUCTS = [
+  {
+    id: "dummy-red-apples",
+    sellerId: "dummy-bayul",
+    name: "Red Apples",
+    description: "Fresh crisp apples from a local Bhutanese orchard.",
+    category: "Fruits",
+    originDzongkhag: "Paro",
+    harvestTag: "Organic",
+    retailPrice: 99,
+    wholesalePrice: 79,
+    minWholesaleQty: 5,
+    stock: 24,
+    unit: "kg",
+    imageUrl: "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    id: "dummy-farm-eggs",
+    sellerId: "dummy-bayul",
+    name: "Farm Fresh Eggs",
+    description: "Free-range eggs from a small family farm.",
+    category: "Dairy",
+    originDzongkhag: "Thimphu",
+    harvestTag: "Farm Fresh",
+    retailPrice: 349,
+    wholesalePrice: 299,
+    minWholesaleQty: 6,
+    stock: 18,
+    unit: "pack",
+    imageUrl: "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    id: "dummy-mixed-vegetables",
+    sellerId: "dummy-bayul",
+    name: "Fresh Vegetable Basket",
+    description: "A seasonal mix of leafy greens, carrots, tomatoes and peppers.",
+    category: "Vegetables",
+    originDzongkhag: "Punakha",
+    harvestTag: "Local Harvest",
+    retailPrice: 220,
+    wholesalePrice: 180,
+    minWholesaleQty: 4,
+    stock: 15,
+    unit: "basket",
+    imageUrl: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    id: "dummy-organic-honey",
+    sellerId: "dummy-bayul",
+    name: "Organic Mountain Honey",
+    description: "Pure raw honey collected from mountain flowers.",
+    category: "Pantry",
+    originDzongkhag: "Bumthang",
+    harvestTag: "Raw & Organic",
+    retailPrice: 480,
+    wholesalePrice: 420,
+    minWholesaleQty: 5,
+    stock: 20,
+    unit: "jar",
+    imageUrl: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=800&q=80"
+  }
+];
+
 function formatDate(timestamp) {
   if (!timestamp || typeof timestamp.toDate !== "function") return "Just now";
   return timestamp.toDate().toLocaleDateString();
@@ -238,14 +309,32 @@ function renderBuyerDashboard() {
   );
 
   const grid = element("div", "buyer-workspace-grid");
-  const productsCard = sectionCard("Shop products", "Fresh listings from verified Bayul producers.", true);
+  const productsCard = sectionCard("Popular Products", "Fresh listings from verified Bayul producers.", true);
   productsCard.classList.add("buyer-products-card");
+
+  const searchBar = element("div", "buyer-search-bar");
+  searchBar.innerHTML = `
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+    <input id="buyer-product-search" type="search" placeholder="Search for fresh fruits, vegetables..." aria-label="Search products">
+    <button id="buyer-mic-button" type="button" aria-label="Search by voice" title="Search by voice">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+    </button>
+  `;
+
+  const hero = element("section", "buyer-hero");
+  hero.innerHTML = `
+    <div class="buyer-hero-copy">
+      <span>100% Organic</span>
+      <h2>Farm Fresh<br>Vegetables</h2>
+      <p>Straight from local farms to your home</p>
+      <button type="button">Shop Now <b aria-hidden="true">→</b></button>
+    </div>
+    <div class="buyer-hero-art" aria-hidden="true">
+      <div class="buyer-hero-bag"><span>🥬</span><span>🥕</span><span>🍅</span></div>
+    </div>
+  `;
   const filterBar = element("div", "buyer-filter-bar");
   filterBar.innerHTML = `
-    <div class="app-field buyer-search-field">
-      <label for="buyer-product-search">Search products</label>
-      <input id="buyer-product-search" type="search" placeholder="Search name or description">
-    </div>
     <div class="app-field buyer-origin-filter">
       <label for="buyer-origin-filter">Dzongkhag</label>
       <select id="buyer-origin-filter"><option value="All">All Dzongkhags</option>${DZONGKHAGS.map((item) => `<option value="${item}">${item}</option>`).join("")}</select>
@@ -255,20 +344,34 @@ function renderBuyerDashboard() {
       <button type="button" data-pricing="wholesale">Wholesale</button>
     </div>
   `;
-  const pills = element("div", "buyer-category-pills");
-  ["All", ...PRODUCT_CATEGORIES].forEach((category) => {
-    const pill = element("button", `buyer-category-pill${category === "All" ? " is-active" : ""}`, category);
+  const pills = element("div", "buyer-category-shortcuts");
+  const allPill = element("button", "buyer-category-shortcut is-active");
+  allPill.type = "button";
+  allPill.dataset.category = "All";
+  allPill.innerHTML = `<span>↗</span><b>See All</b>`;
+  pills.append(allPill);
+  BUYER_CATEGORY_SHORTCUTS.forEach(({ label, icon, category }) => {
+    const pill = element("button", "buyer-category-shortcut");
     pill.type = "button";
     pill.dataset.category = category;
+    pill.innerHTML = `<span>${icon}</span><b>${label}</b>`;
     pill.addEventListener("click", () => {
-      pills.querySelectorAll(".buyer-category-pill").forEach((item) => item.classList.remove("is-active"));
+      pills.querySelectorAll(".buyer-category-shortcut").forEach((item) => item.classList.remove("is-active"));
       pill.classList.add("is-active");
       renderCatalog();
     });
     pills.append(pill);
   });
+  allPill.addEventListener("click", () => {
+    pills.querySelectorAll(".buyer-category-shortcut").forEach((item) => item.classList.remove("is-active"));
+    allPill.classList.add("is-active");
+    renderCatalog();
+  });
   const productsGrid = element("div", "buyer-product-grid");
-  productsCard.append(filterBar, pills, productsGrid);
+  hero.querySelector("button").addEventListener("click", () => {
+    productsGrid.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  productsCard.append(searchBar, hero, pills, filterBar, productsGrid);
 
   const ordersCard = sectionCard("My Orders", "Track fulfillment and delivery progress.");
   ordersCard.classList.add("buyer-orders-card");
@@ -277,17 +380,29 @@ function renderBuyerDashboard() {
   grid.append(productsCard, ordersCard);
   workspaceContent.append(grid);
 
-  let catalogProducts = [];
+  let catalogProducts = [...DUMMY_PRODUCTS];
   const sellerProfiles = new Map();
+  sellerProfiles.set("dummy-bayul", {
+    businessName: "Bayul Local Farm",
+    fullName: "Bayul Local Farm",
+    isVerified: true
+  });
 
   async function renderCatalog() {
-    const search = filterBar.querySelector("#buyer-product-search").value.trim().toLowerCase();
+    const search = searchBar.querySelector("#buyer-product-search").value.trim().toLowerCase();
     const origin = filterBar.querySelector("#buyer-origin-filter").value;
     const category = pills.querySelector(".is-active")?.dataset.category || "All";
+    const categoryAliases = {
+      Fruits: ["Fruits", "Dried Fruits & Nuts"],
+      Vegetables: ["Vegetables"],
+      Dairy: ["Dairy", "Dairy & Cheese"],
+      Pantry: ["Pantry", "Cordyceps & Herbs", "Organic Honey", "Red Rice & Grains", "Spices & Tea", "Natural Oils"],
+      Snacks: ["Snacks", "Dried Fruits & Nuts"]
+    };
     const filtered = catalogProducts.filter((product) => {
       const seller = sellerProfiles.get(product.sellerId);
       if (!seller || seller.isVerified !== true) return false;
-      if (category !== "All" && product.category !== category) return false;
+      if (category !== "All" && !(categoryAliases[category] || [category]).includes(product.category)) return false;
       if (origin !== "All" && product.originDzongkhag !== origin) return false;
       const haystack = `${product.name || ""} ${product.description || ""} ${product.category || ""}`.toLowerCase();
       return !search || haystack.includes(search);
@@ -361,7 +476,25 @@ function renderBuyerDashboard() {
     });
   }
 
-  filterBar.querySelector("#buyer-product-search").addEventListener("input", renderCatalog);
+  searchBar.querySelector("#buyer-product-search").addEventListener("input", renderCatalog);
+  searchBar.querySelector("#buyer-mic-button").addEventListener("click", () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setMessage(workspaceMessage, "Voice search is not supported by this browser.", "error");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript || "";
+      const input = searchBar.querySelector("#buyer-product-search");
+      input.value = transcript;
+      renderCatalog();
+    };
+    recognition.onerror = () => setMessage(workspaceMessage, "Voice search could not start. Please try again.", "error");
+    recognition.start();
+  });
   filterBar.querySelector("#buyer-origin-filter").addEventListener("change", renderCatalog);
   filterBar.querySelectorAll("[data-pricing]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -372,7 +505,7 @@ function renderBuyerDashboard() {
   });
 
   watch(query(collection(db, "products"), where("isAvailable", "==", true)), async (products) => {
-    catalogProducts = products;
+    catalogProducts = [...DUMMY_PRODUCTS, ...products];
     const sellerIds = [...new Set(products.map((product) => product.sellerId).filter(Boolean))];
     await Promise.all(sellerIds.map(async (sellerId) => {
       if (sellerProfiles.has(sellerId)) return;
