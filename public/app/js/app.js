@@ -41,6 +41,8 @@ const loginPanel = document.querySelector("#login-panel");
 const signupPanel = document.querySelector("#signup-panel");
 const loginTab = document.querySelector("#login-tab");
 const signupTab = document.querySelector("#signup-tab");
+const marketplaceTabs = document.querySelector("#marketplace-tabs");
+const tabsCartButton = document.querySelector("#tabs-cart-button");
 
 let currentUser = null;
 let currentProfile = null;
@@ -84,6 +86,12 @@ function setAuthMode(mode) {
   loginTab.setAttribute("aria-selected", String(isLogin));
   signupTab.setAttribute("aria-selected", String(!isLogin));
   setMessage(authStatus, "", "info");
+}
+
+function setActiveMarketplaceTab(tabName) {
+  marketplaceTabs.querySelectorAll(".marketplace-tab").forEach((tab) => {
+    tab.classList.toggle("is-active", tab.dataset.tab === tabName);
+  });
 }
 
 function stopSubscriptions() {
@@ -1080,8 +1088,11 @@ async function showWorkspace(user, requestId) {
       if (addressInput) addressInput.value = currentProfile.dzongkhagOrCity || "";
     }
     renderBuyerDashboard();
+    marketplaceTabs.hidden = false;
+    setActiveMarketplaceTab("home");
   } else {
     buyerCartButton.hidden = true;
+    marketplaceTabs.hidden = true;
     closeCart();
   }
   if (currentProfile.role === "seller") renderSellerDashboard();
@@ -1100,6 +1111,7 @@ function showSignedOut() {
   authView.hidden = false;
   logoutButton.hidden = true;
   accountLabel.hidden = true;
+  marketplaceTabs.hidden = true;
   workspaceContent.replaceChildren();
   setMessage(workspaceMessage, "", "info");
 }
@@ -1107,6 +1119,22 @@ function showSignedOut() {
 loginTab.addEventListener("click", () => setAuthMode("login"));
 signupTab.addEventListener("click", () => setAuthMode("signup"));
 buyerCartButton.addEventListener("click", openCart);
+tabsCartButton.addEventListener("click", () => {
+  setActiveMarketplaceTab("cart");
+  openCart();
+});
+marketplaceTabs.addEventListener("click", (event) => {
+  const tab = event.target.closest(".marketplace-tab");
+  if (!tab || tab === tabsCartButton) return;
+  setActiveMarketplaceTab(tab.dataset.tab);
+  if (tab.dataset.tab === "home") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (tab.dataset.tab === "orders") {
+    document.querySelector(".buyer-orders-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (tab.dataset.tab === "account") {
+    document.querySelector(".app-header")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
 cartCloseButton.addEventListener("click", closeCart);
 cartOverlay.addEventListener("click", closeCart);
 cartCheckoutForm.addEventListener("submit", placeBuyerCartOrder);

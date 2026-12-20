@@ -95,6 +95,44 @@
       <div id="workspace-content"></div>
     </section>
   </main>
+  <nav id="marketplace-tabs" class="marketplace-tabs" aria-label="Marketplace navigation" hidden>
+    <button class="marketplace-tab is-active" type="button" data-tab="home" aria-label="Home">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 10.8 12 3l9 7.8v9.7a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20.5Z"/>
+        <path d="M9 22v-7h6v7"/>
+      </svg>
+      <span>Home</span>
+    </button>
+    <button class="marketplace-tab" type="button" data-tab="wishlist" aria-label="Wishlist">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>
+      </svg>
+      <span>Wishlist</span>
+    </button>
+    <button id="tabs-cart-button" class="marketplace-tab" type="button" data-tab="cart" aria-label="Cart">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/>
+        <circle cx="10" cy="20" r="1"/>
+        <circle cx="18" cy="20" r="1"/>
+      </svg>
+      <span>Cart</span>
+    </button>
+    <button class="marketplace-tab" type="button" data-tab="orders" aria-label="Orders">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m3 6 9-4 9 4-9 4Z"/>
+        <path d="m3 6 9 4 9-4v12l-9 4-9-4Z"/>
+        <path d="M12 10v12"/>
+      </svg>
+      <span>Orders</span>
+    </button>
+    <button class="marketplace-tab" type="button" data-tab="account" aria-label="Account">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="7" r="4"/>
+        <path d="M4 21a8 8 0 0 1 16 0"/>
+      </svg>
+      <span>Account</span>
+    </button>
+  </nav>
   <div id="cart-overlay" class="buyer-cart-overlay" hidden></div>
   <aside id="cart-drawer" class="buyer-cart-drawer" aria-label="Shopping cart" aria-hidden="true" hidden>
     <div class="buyer-cart-header">
