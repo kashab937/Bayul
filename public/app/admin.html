@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b83408">
+  <meta name="description" content="Bayul marketplace administration panel.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" type="image/png" href="../favicon.png?v=2">
+  <title>Bayul Admin Panel</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <style>
+    .admin-auth { width: min(100%, 440px); }
+    .admin-auth .auth-heading { margin-bottom: 20px; }
+    .admin-panel { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 64px; }
+    .admin-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .admin-header h1 { margin: 4px 0 5px; color: #8f2806; font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 5vw, 42px); }
+    .admin-header p { margin: 0; color: #75645c; font-size: 13px; }
+    .admin-header-actions { display: flex; align-items: center; gap: 12px; }
+    .admin-account { color: #75645c; font-size: 12px; }
+    .admin-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 18px; padding: 5px; border-radius: 10px; background: #fff4ea; }
+    .admin-tab { min-height: 40px; padding: 0 18px; border: 0; border-radius: 7px; background: transparent; color: #75645c; cursor: pointer; font: inherit; font-size: 13px; font-weight: 750; white-space: nowrap; }
+    .admin-tab.is-active { background: #fffefa; color: #8f2806; box-shadow: 0 2px 8px rgba(56, 37, 29, .09); }
+    .admin-panel-section { display: grid; gap: 18px; }
+    .admin-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .admin-kpi { min-height: 112px; padding: 18px; border: 1px solid #eee0d7; border-radius: 10px; background: #fffefa; box-shadow: 0 7px 22px rgba(71, 39, 23, .045); }
+    .admin-kpi span { display: block; min-height: 34px; color: #75645c; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+    .admin-kpi strong { display: block; margin-top: 7px; color: #8f2806; font-family: Georgia, "Times New Roman", serif; font-size: 25px; }
+    .admin-card { padding: 20px; border: 1px solid #eee0d7; border-radius: 10px; background: #fffefa; box-shadow: 0 7px 22px rgba(71, 39, 23, .04); }
+    .admin-card h2 { margin: 0 0 5px; color: #38251d; font-size: 18px; }
+    .admin-card > p { margin: 0 0 16px; color: #75645c; font-size: 12px; }
+    .admin-activity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .admin-list { display: grid; gap: 9px; }
+    .admin-list-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid #f0e7e0; }
+    .admin-list-item:first-child { border-top: 0; }
+    .admin-list-item h3 { margin: 0 0 4px; color: #38251d; font-size: 14px; }
+    .admin-list-item p { margin: 0; color: #75645c; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    .admin-list-item .admin-meta { flex: 0 0 auto; color: #75645c; font-size: 11px; text-align: right; }
+    .admin-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+    .admin-form-grid .span-two { grid-column: span 2; }
+    .admin-form-grid .span-all { grid-column: 1 / -1; }
+    .admin-form-grid textarea { min-height: 92px; resize: vertical; }
+    .admin-image-preview { width: 112px; height: 112px; overflow: hidden; margin-top: 8px; border: 1px solid #ead7c9; border-radius: 8px; background: #fff8f2; }
+    .admin-image-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .admin-product-list { display: grid; gap: 10px; margin-top: 14px; }
+    .admin-product-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px; border: 1px solid #eee0d7; border-radius: 8px; background: #fff; }
+    .admin-product-thumb { display: grid; width: 76px; height: 76px; overflow: hidden; place-items: center; border-radius: 7px; background: #f8eee6; color: #9b7d6f; font-size: 10px; }
+    .admin-product-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .admin-product-copy h3 { margin: 0 0 5px; color: #38251d; font-size: 15px; }
+    .admin-product-copy p { margin: 3px 0; color: #75645c; font-size: 12px; }
+    .admin-product-actions { display: flex; align-items: center; gap: 9px; }
+    .admin-toggle { display: inline-flex; align-items: center; gap: 7px; color: #75645c; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .admin-toggle input { width: 34px; height: 18px; margin: 0; accent-color: #b83408; }
+    .admin-danger { min-height: 36px; padding: 0 11px; border: 1px solid #dfb7aa; border-radius: 6px; background: #fff; color: #9a3a12; cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; }
+    .admin-seller-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .admin-seller-card { display: grid; gap: 8px; padding: 16px; border: 1px solid #eee0d7; border-radius: 9px; background: #fff; }
+    .admin-seller-card h3 { margin: 0; color: #38251d; font-size: 15px; }
+    .admin-seller-card p { margin: 0; color: #75645c; font-size: 12px; line-height: 1.45; }
+    .admin-seller-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; }
+    .admin-status-badge { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #fff4ea; color: #9a3a12; font-size: 10px; font-weight: 800; }
+    .admin-status-badge.is-verified { background: #edf6e8; color: #487536; }
+    .admin-table-wrap { overflow-x: auto; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .admin-table th { padding: 10px 9px; border-bottom: 1px solid #eee0d7; color: #75645c; font-size: 10px; text-align: left; text-transform: uppercase; letter-spacing: .04em; }
+    .admin-table td { padding: 12px 9px; border-bottom: 1px solid #f0e7e0; color: #38251d; vertical-align: middle; }
+    .admin-table select { min-height: 34px; padding: 6px 8px; border: 1px solid #e8d4c7; border-radius: 5px; background: #fff; color: #38251d; font: inherit; }
+    .admin-empty { padding: 16px 0; color: #75645c; font-size: 13px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 900px) {
+      .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .admin-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .admin-seller-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .admin-header { align-items: flex-start; flex-direction: column; }
+      .admin-header-actions { width: 100%; justify-content: space-between; }
+      .admin-kpi-grid, .admin-activity-grid { grid-template-columns: 1fr; }
+      .admin-form-grid { grid-template-columns: 1fr; }
+      .admin-form-grid .span-two, .admin-form-grid .span-all { grid-column: 1; }
+      .admin-product-row { grid-template-columns: 64px minmax(0, 1fr); }
+      .admin-product-thumb { width: 64px; height: 64px; }
+      .admin-product-actions { grid-column: 1 / -1; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body class="marketplace-app">
+  <section id="auth-view" class="auth-panel admin-auth" aria-labelledby="admin-auth-title">
+    <div class="auth-heading">
+      <p class="app-eyebrow">Bayul administration</p>
+      <h1 id="admin-auth-title">Admin Sign-In</h1>
+    </div>
+    <div id="auth-status" class="app-message" role="status" aria-live="polite" hidden></div>
+    <form id="admin-login-form" class="auth-form">
+      <div class="app-field">
+        <label for="admin-email">Email</label>
+        <input id="admin-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+      </div>
+      <div class="app-field">
+        <label for="admin-password">Password</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="app-button" type="submit">Sign In</button>
+    </form>
+  </section>
+
+  <section id="admin-panel" class="admin-panel" hidden>
+    <header class="admin-header">
+      <div>
+        <p class="app-eyebrow">Bayul marketplace</p>
+        <h1>Admin Panel</h1>
+        <p>Manage products, producers, and settlement records.</p>
+      </div>
+      <div class="admin-header-actions">
+        <span id="admin-account" class="admin-account"></span>
+        <button id="logout-button" class="app-button app-button--quiet" type="button">Log Out</button>
+      </div>
+    </header>
+
+    <div id="admin-status" class="app-message" role="status" aria-live="polite" hidden></div>
+
+    <nav id="admin-tabs" class="admin-tabs" role="tablist" aria-label="Admin panel sections">
+      <button class="admin-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="overview-panel" data-tab="overview-panel">Overview</button>
+      <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="products-panel" data-tab="products-panel">Products</button>
+      <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="sellers-panel" data-tab="sellers-panel">Sellers</button>
+      <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="orders-panel" data-tab="orders-panel">Orders</button>
+    </nav>
+
+    <section id="overview-panel" class="admin-panel-section" role="tabpanel">
+      <div class="admin-kpi-grid">
+        <article class="admin-kpi"><span>Total GMV (BTN)</span><strong id="kpi-gmv">BTN 0</strong></article>
+        <article class="admin-kpi"><span>Bayul Commission (10% BTN)</span><strong id="kpi-commission">BTN 0</strong></article>
+        <article class="admin-kpi"><span>Pending Seller Approvals</span><strong id="kpi-pending">0</strong></article>
+        <article class="admin-kpi"><span>Active Products</span><strong id="kpi-products">0</strong></article>
+      </div>
+      <div class="admin-activity-grid">
+        <article class="admin-card">
+          <h2>Recent Orders</h2>
+          <p>Latest five orders from the marketplace.</p>
+          <div id="recent-orders" class="admin-list"><div class="admin-empty">Loading recent orders...</div></div>
+        </article>
+        <article class="admin-card">
+          <h2>Newest Seller Sign-ups</h2>
+          <p>Latest five producer accounts.</p>
+          <div id="recent-sellers" class="admin-list"><div class="admin-empty">Loading seller sign-ups...</div></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="products-panel" class="admin-panel-section" role="tabpanel" hidden>
+      <article class="admin-card">
+        <h2>Add Product</h2>
+        <p>Add an official Bayul product or assign it to a producer account.</p>
+        <form id="product-form" class="admin-form-grid">
+          <div class="app-field span-two">
+            <label for="product-name">Product Name</label>
+            <input id="product-name" name="name" type="text" maxlength="160" required>
+          </div>
+          <div class="app-field">
+            <label for="seller-select">Assign to Seller</label>
+            <select id="seller-select" name="sellerId" required></select>
+          </div>
+          <div class="app-field">
+            <label for="product-category">Category</label>
+            <select id="product-category" name="category" required>
+              <option value="">Select category</option>
+              <option>Cordyceps &amp; Herbs</option>
+              <option>Organic Honey</option>
+              <option>Red Rice &amp; Grains</option>
+              <option>Spices &amp; Tea</option>
+              <option>Dairy &amp; Cheese</option>
+              <option>Dried Fruits &amp; Nuts</option>
+              <option>Natural Oils</option>
+            </select>
+          </div>
+          <div class="app-field">
+            <label for="product-origin">Origin Dzongkhag</label>
+            <select id="product-origin" name="originDzongkhag" required>
+              <option value="">Select Dzongkhag</option>
+              <option>Bumthang</option><option>Chhukha</option><option>Dagana</option><option>Gasa</option>
+              <option>Haa</option><option>Lhuntse</option><option>Mongar</option><option>Paro</option>
+              <option>Pemagatshel</option><option>Punakha</option><option>Samdrup Jongkhar</option>
+              <option>Samtse</option><option>Sarpang</option><option>Thimphu</option>
+              <option>Trashigang</option><option>Trashiyangtse</option><option>Trongsa</option>
+              <option>Tsirang</option><option>Wangdue Phodrang</option><option>Zhemgang</option>
+            </select>
+          </div>
+          <div class="app-field">
+            <label for="product-unit">Unit</label>
+            <select id="product-unit" name="unit" required>
+              <option value="">Select unit</option>
+              <option>kg</option><option>500g</option><option>250g</option><option>100g</option>
+              <option>liter</option><option>jar</option><option>pack</option>
+            </select>
+          </div>
+          <div class="app-field">
+            <label for="retail-price">Retail Price (BTN)</label>
+            <input id="retail-price" name="retailPrice" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div class="app-field">
+            <label for="wholesale-price">Wholesale Price (BTN) <small>optional</small></label>
+            <input id="wholesale-price" name="wholesalePrice" type="number" min="0.01" step="0.01">
+          </div>
+          <div class="app-field">
+            <label for="min-wholesale-qty">Min Wholesale Qty</label>
+            <input id="min-wholesale-qty" name="minWholesaleQty" type="number" min="1" step="1" value="1" required>
+          </div>
+          <div class="app-field">
+            <label for="stock-qty">Stock Qty</label>
+            <input id="stock-qty" name="stockQty" type="number" min="0" step="1" required>
+          </div>
+          <div class="app-field">
+            <label for="harvest-tag">Harvest/Organic Tag</label>
+            <input id="harvest-tag" name="harvestTag" type="text" maxlength="80" placeholder="e.g. Organic" required>
+          </div>
+          <div class="app-field span-all">
+            <label for="product-description">Description</label>
+            <textarea id="product-description" name="description" maxlength="1200" required></textarea>
+          </div>
+          <div class="app-field span-two">
+            <label for="product-photo">Product Photo</label>
+            <input id="product-photo" name="photo" type="file" accept="image/*">
+            <div id="product-image-preview" class="admin-image-preview" hidden>
+              <img id="product-preview-image" alt="Product photo preview">
+            </div>
+          </div>
+          <div class="app-field span-two">
+            <label for="product-image-url">Image URL <small>optional fallback</small></label>
+            <input id="product-image-url" name="imageUrl" type="url" placeholder="https://...">
+          </div>
+          <div class="span-all">
+            <button class="app-button" type="submit">Save Product</button>
+          </div>
+        </form>
+      </article>
+      <article class="admin-card">
+        <h2>All Products</h2>
+        <p>Toggle product availability or remove a listing.</p>
+        <div id="product-list" class="admin-product-list"><div class="admin-empty">Loading products...</div></div>
+      </article>
+    </section>
+
+    <section id="sellers-panel" class="admin-panel-section" role="tabpanel" hidden>
+      <article class="admin-card">
+        <h2>Sellers Directory</h2>
+        <p>Verify producer accounts or revoke their verified status.</p>
+        <div id="seller-list" class="admin-seller-grid"><div class="admin-empty">Loading sellers...</div></div>
+      </article>
+    </section>
+
+    <section id="orders-panel" class="admin-panel-section" role="tabpanel" hidden>
+      <article class="admin-card">
+        <h2>90/10 Settlement Ledger</h2>
+        <p>All orders sorted by newest first. Seller payout is 90% and Bayul fee is 10%.</p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Order ID</th><th>Buyer</th><th>Seller</th><th>Type</th>
+                <th>Subtotal (BTN)</th><th>Seller Payout (90%)</th><th>Bayul Fee (10%)</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="order-list"><tr><td colspan="8" class="admin-empty">Loading orders...</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </section>
+
+  <script type="module" src="./js/admin.js"></script>
+</body>
+</html>

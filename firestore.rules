@@ -74,13 +74,18 @@ service cloud.firestore {
       allow get, list: if isAdmin()
         || (signedIn() && (request.auth.uid == uid || hasRole("buyer")));
       allow update: if isAdmin()
-        && resource.data.isVerified == false
-        && request.resource.data.isVerified == true
-        && request.resource.data.verifiedBy == request.auth.uid
-        && request.resource.data.verifiedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "isVerified", "verifiedBy", "verifiedAt"
-        ]);
+        ])
+        && request.resource.data.isVerified is bool
+        && (
+          (
+            request.resource.data.isVerified == true
+            && request.resource.data.verifiedBy == request.auth.uid
+            && request.resource.data.verifiedAt == request.time
+          )
+          || request.resource.data.isVerified == false
+        );
       allow delete: if false;
     }
 
@@ -116,6 +121,33 @@ service cloud.firestore {
         && request.resource.data.isAvailable == true
         && request.resource.data.status == "active"
         && request.resource.data.createdAt == request.time;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll([
+          "sellerId", "sellerName", "name", "description", "category", "originDzongkhag",
+          "unit", "retailPrice", "stockQty", "minWholesaleQty", "harvestTag", "imageUrl",
+          "isAvailable", "status", "price", "stock", "addedBy", "createdAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "sellerId", "sellerName", "name", "description", "category", "originDzongkhag",
+          "unit", "retailPrice", "wholesalePrice", "minWholesaleQty", "stockQty",
+          "harvestTag", "imageUrl", "isAvailable", "status", "price", "stock",
+          "addedBy", "createdAt"
+        ])
+        && request.resource.data.sellerId is string
+        && request.resource.data.sellerName is string
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.description is string
+        && request.resource.data.retailPrice is number
+        && request.resource.data.retailPrice > 0
+        && request.resource.data.price == request.resource.data.retailPrice
+        && request.resource.data.stockQty is int
+        && request.resource.data.stockQty >= 0
+        && request.resource.data.stock == request.resource.data.stockQty
+        && request.resource.data.isAvailable == true
+        && request.resource.data.status == "active"
+        && request.resource.data.addedBy == "admin"
+        && request.resource.data.createdAt == request.time;
       allow update: if hasRole("seller")
         && resource.data.sellerId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["isAvailable", "status"])
@@ -131,7 +163,12 @@ service cloud.firestore {
         && request.resource.data.lastOrderId is string
         && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId))
         && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.buyerId == request.auth.uid;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["isAvailable", "status"])
+        && request.resource.data.isAvailable is bool
+        && request.resource.data.status in ["active", "hidden"];
       allow delete: if hasRole("seller") && resource.data.sellerId == request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     match /orders/{orderId} {
@@ -178,6 +215,12 @@ service cloud.firestore {
           (resource.data.status == "pending" && request.resource.data.status == "cancelled")
           || (resource.data.status == "dispatched" && request.resource.data.status == "delivered")
         );
+      allow update: if isAdmin()
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt"])
+        && request.resource.data.status in [
+          "pending", "confirmed", "dispatched", "delivered", "cancelled"
+        ];
       allow delete: if false;
     }
   }

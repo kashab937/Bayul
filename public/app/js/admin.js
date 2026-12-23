@@ -1,0 +1,579 @@
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { auth, db } from "./firebase-config.js";
+
+const ui = {
+  authView: document.querySelector("#auth-view"),
+  authStatus: document.querySelector("#auth-status"),
+  loginForm: document.querySelector("#admin-login-form"),
+  adminPanel: document.querySelector("#admin-panel"),
+  adminStatus: document.querySelector("#admin-status"),
+  adminAccount: document.querySelector("#admin-account"),
+  logoutButton: document.querySelector("#logout-button"),
+  tabs: [...document.querySelectorAll(".admin-tab")],
+  panels: [...document.querySelectorAll("[role='tabpanel']")],
+  kpiGmv: document.querySelector("#kpi-gmv"),
+  kpiCommission: document.querySelector("#kpi-commission"),
+  kpiPending: document.querySelector("#kpi-pending"),
+  kpiProducts: document.querySelector("#kpi-products"),
+  recentOrders: document.querySelector("#recent-orders"),
+  recentSellers: document.querySelector("#recent-sellers"),
+  productForm: document.querySelector("#product-form"),
+  sellerSelect: document.querySelector("#seller-select"),
+  productPhoto: document.querySelector("#product-photo"),
+  productImageUrl: document.querySelector("#product-image-url"),
+  imagePreviewWrap: document.querySelector("#product-image-preview"),
+  imagePreview: document.querySelector("#product-preview-image"),
+  productList: document.querySelector("#product-list"),
+  sellerList: document.querySelector("#seller-list"),
+  orderList: document.querySelector("#order-list")
+};
+
+let currentUser = null;
+let authRequest = 0;
+let accessDeniedMessage = "";
+let compressedPhoto = "";
+let allOrders = [];
+let allProducts = [];
+let sellerProfiles = [];
+const subscriptions = [];
+
+function setMessage(element, message, kind) {
+  element.textContent = message;
+  element.dataset.kind = kind || "info";
+  element.hidden = !message;
+}
+
+function setBusy(form, busy) {
+  form.querySelectorAll("button, input, select, textarea").forEach((control) => {
+    control.disabled = busy;
+  });
+}
+
+function firebaseMessage(error) {
+  const messages = {
+    "auth/invalid-email": "Enter a valid email address.",
+    "auth/invalid-credential": "The email or password is incorrect.",
+    "auth/too-many-requests": "Too many attempts. Wait a little and try again.",
+    "auth/network-request-failed": "Network connection failed. Check your connection and try again.",
+    "permission-denied": "Firebase denied this action. Check your admin account and Firestore rules."
+  };
+  return messages[error.code] || `Bayul could not complete that request. ${error.message || "Please try again."}`;
+}
+
+function showAuth(message, kind) {
+  stopAdminData();
+  currentUser = null;
+  ui.authView.hidden = false;
+  ui.adminPanel.hidden = true;
+  setMessage(ui.authStatus, message || "", kind);
+}
+
+function showAdmin(user) {
+  currentUser = user;
+  ui.authView.hidden = true;
+  ui.adminPanel.hidden = false;
+  ui.adminAccount.textContent = user.email || "";
+  setMessage(ui.adminStatus, "", "info");
+  startAdminData();
+}
+
+function stopAdminData() {
+  subscriptions.splice(0).forEach((unsubscribe) => unsubscribe());
+}
+
+function handleSnapshotError(error) {
+  console.error("Could not load admin data.", error);
+  setMessage(ui.adminStatus, firebaseMessage(error), "error");
+}
+
+function addSubscription(unsubscribe) {
+  subscriptions.push(unsubscribe);
+}
+
+function startAdminData() {
+  stopAdminData();
+  addSubscription(onSnapshot(
+    query(collection(db, "orders"), orderBy("createdAt", "desc")),
+    (snapshot) => {
+      allOrders = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+      renderOverview();
+      renderOrders();
+    },
+    handleSnapshotError
+  ));
+  addSubscription(onSnapshot(
+    collection(db, "products"),
+    (snapshot) => {
+      allProducts = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+      renderOverview();
+      renderProducts();
+    },
+    handleSnapshotError
+  ));
+  addSubscription(onSnapshot(
+    collection(db, "seller_profiles"),
+    (snapshot) => {
+      sellerProfiles = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+      renderOverview();
+      renderSellerOptions();
+      renderSellers();
+      renderOrders();
+    },
+    handleSnapshotError
+  ));
+}
+
+function formatMoney(value) {
+  return `BTN ${Number(value || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
+}
+
+function formatDate(timestamp) {
+  const date = timestamp?.toDate ? timestamp.toDate() : timestamp ? new Date(timestamp) : null;
+  if (!date || Number.isNaN(date.getTime())) return "Date unavailable";
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function renderOverview() {
+  const gmv = allOrders.reduce((sum, order) => sum + Number(order.subtotal || 0), 0);
+  ui.kpiGmv.textContent = formatMoney(gmv);
+  ui.kpiCommission.textContent = formatMoney(gmv * 0.1);
+  ui.kpiPending.textContent = String(sellerProfiles.filter((seller) => seller.isVerified !== true).length);
+  ui.kpiProducts.textContent = String(allProducts.filter((product) => product.isAvailable === true).length);
+
+  renderRecentOrders();
+  renderRecentSellers();
+}
+
+function renderRecentOrders() {
+  ui.recentOrders.replaceChildren();
+  if (!allOrders.length) {
+    ui.recentOrders.append(createElement("div", "admin-empty", "No orders yet."));
+    return;
+  }
+  allOrders.slice(0, 5).forEach((order) => {
+    const item = createElement("article", "admin-list-item");
+    const details = document.createElement("div");
+    details.append(
+      createElement("h3", "", `Order ${order.id.slice(0, 8)}`),
+      createElement("p", "", `${order.buyerName || "Buyer"} · ${order.status || "pending"}`)
+    );
+    item.append(details, createElement("div", "admin-meta", formatMoney(order.subtotal || 0)));
+    ui.recentOrders.append(item);
+  });
+}
+
+function renderRecentSellers() {
+  ui.recentSellers.replaceChildren();
+  const newest = [...sellerProfiles].sort((a, b) => {
+    const aTime = a.createdAt?.toMillis?.() || 0;
+    const bTime = b.createdAt?.toMillis?.() || 0;
+    return bTime - aTime;
+  }).slice(0, 5);
+  if (!newest.length) {
+    ui.recentSellers.append(createElement("div", "admin-empty", "No seller sign-ups yet."));
+    return;
+  }
+  newest.forEach((seller) => {
+    const item = createElement("article", "admin-list-item");
+    const details = document.createElement("div");
+    details.append(
+      createElement("h3", "", seller.businessName || seller.fullName || "Seller"),
+      createElement("p", "", `${seller.email || ""} · ${seller.dzongkhag || seller.dzongkhagOrCity || ""}`)
+    );
+    item.append(details, createElement("div", "admin-meta", formatDate(seller.createdAt)));
+    ui.recentSellers.append(item);
+  });
+}
+
+function renderSellerOptions() {
+  const selected = ui.sellerSelect.value || currentUser?.uid || "";
+  ui.sellerSelect.replaceChildren();
+  const official = createElement("option", "", "Bayul Official");
+  official.value = currentUser?.uid || "";
+  ui.sellerSelect.append(official);
+  sellerProfiles.forEach((seller) => {
+    if (seller.id === currentUser?.uid) return;
+    const option = createElement("option", "", seller.businessName || seller.fullName || seller.email || "Seller");
+    option.value = seller.id;
+    ui.sellerSelect.append(option);
+  });
+  const optionExists = [...ui.sellerSelect.options].some((option) => option.value === selected);
+  ui.sellerSelect.value = optionExists ? selected : (currentUser?.uid || "");
+}
+
+function renderProducts() {
+  ui.productList.replaceChildren();
+  if (!allProducts.length) {
+    ui.productList.append(createElement("div", "admin-empty", "No products have been added."));
+    return;
+  }
+  allProducts.forEach((product) => {
+    const row = createElement("article", "admin-product-row");
+    const thumb = createElement("div", "admin-product-thumb");
+    if (product.imageUrl) {
+      const image = document.createElement("img");
+      image.src = product.imageUrl;
+      image.alt = product.name || "Product";
+      thumb.append(image);
+    } else {
+      thumb.textContent = "No photo";
+    }
+    const copy = document.createElement("div");
+    copy.className = "admin-product-copy";
+    copy.append(
+      createElement("h3", "", product.name || "Untitled product"),
+      createElement("p", "", `${product.originDzongkhag || "Origin unavailable"} · ${product.category || "Category unavailable"}`),
+      createElement("p", "", `Retail ${formatMoney(product.retailPrice)} · Wholesale ${product.wholesalePrice != null ? formatMoney(product.wholesalePrice) : "Not set"} · Stock ${product.stockQty ?? product.stock ?? 0}`)
+    );
+    const actions = createElement("div", "admin-product-actions");
+    const toggleLabel = createElement("label", "admin-toggle");
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.checked = product.isAvailable === true;
+    toggle.addEventListener("change", async () => {
+      toggle.disabled = true;
+      try {
+        await updateDoc(doc(db, "products", product.id), {
+          isAvailable: toggle.checked,
+          status: toggle.checked ? "active" : "hidden"
+        });
+      } catch (error) {
+        console.error("Could not update product availability.", error);
+        toggle.checked = !toggle.checked;
+        setMessage(ui.adminStatus, firebaseMessage(error), "error");
+      } finally {
+        toggle.disabled = false;
+      }
+    });
+    toggleLabel.append(toggle, createElement("span", "", product.isAvailable === true ? "Active" : "Hidden"));
+    const deleteButton = createElement("button", "admin-danger", "Delete");
+    deleteButton.type = "button";
+    deleteButton.addEventListener("click", async () => {
+      if (!window.confirm(`Delete ${product.name || "this product"}?`)) return;
+      deleteButton.disabled = true;
+      try {
+        await deleteDoc(doc(db, "products", product.id));
+      } catch (error) {
+        console.error("Could not delete the product.", error);
+        setMessage(ui.adminStatus, firebaseMessage(error), "error");
+        deleteButton.disabled = false;
+      }
+    });
+    actions.append(toggleLabel, deleteButton);
+    row.append(thumb, copy, actions);
+    ui.productList.append(row);
+  });
+}
+
+function renderSellers() {
+  ui.sellerList.replaceChildren();
+  if (!sellerProfiles.length) {
+    ui.sellerList.append(createElement("div", "admin-empty", "No seller profiles have been added."));
+    return;
+  }
+  sellerProfiles.forEach((seller) => {
+    const card = createElement("article", "admin-seller-card");
+    card.append(
+      createElement("h3", "", seller.businessName || seller.fullName || "Seller"),
+      createElement("p", "", `Owner: ${seller.fullName || "Not provided"}`),
+      createElement("p", "", `Email: ${seller.email || "Not provided"}`),
+      createElement("p", "", `Origin: ${seller.dzongkhag || seller.dzongkhagOrCity || "Not provided"}`)
+    );
+    const footer = createElement("div", "admin-seller-footer");
+    const badge = createElement(
+      "span",
+      `admin-status-badge${seller.isVerified === true ? " is-verified" : ""}`,
+      seller.isVerified === true ? "Verified" : "Pending"
+    );
+    const actions = createElement("div", "admin-product-actions");
+    const approve = createElement("button", "app-button", "Approve Seller");
+    approve.type = "button";
+    approve.disabled = seller.isVerified === true;
+    approve.addEventListener("click", async () => {
+      approve.disabled = true;
+      try {
+        await updateDoc(doc(db, "seller_profiles", seller.id), {
+          isVerified: true,
+          verifiedBy: currentUser.uid,
+          verifiedAt: serverTimestamp()
+        });
+      } catch (error) {
+        console.error("Could not approve the seller.", error);
+        setMessage(ui.adminStatus, firebaseMessage(error), "error");
+        approve.disabled = false;
+      }
+    });
+    const revoke = createElement("button", "admin-danger", "Revoke");
+    revoke.type = "button";
+    revoke.disabled = seller.isVerified !== true;
+    revoke.addEventListener("click", async () => {
+      revoke.disabled = true;
+      try {
+        await updateDoc(doc(db, "seller_profiles", seller.id), { isVerified: false });
+      } catch (error) {
+        console.error("Could not revoke the seller.", error);
+        setMessage(ui.adminStatus, firebaseMessage(error), "error");
+        revoke.disabled = false;
+      }
+    });
+    actions.append(approve, revoke);
+    footer.append(badge, actions);
+    card.append(footer);
+    ui.sellerList.append(card);
+  });
+}
+
+function renderOrders() {
+  ui.orderList.replaceChildren();
+  if (!allOrders.length) {
+    const row = document.createElement("tr");
+    const cell = createElement("td", "admin-empty", "No orders have been placed.");
+    cell.colSpan = 8;
+    row.append(cell);
+    ui.orderList.append(row);
+    return;
+  }
+  const sellerMap = new Map(sellerProfiles.map((seller) => [seller.id, seller]));
+  allOrders.forEach((order) => {
+    const row = document.createElement("tr");
+    const subtotal = Number(order.subtotal || 0);
+    const payout = order.sellerPayout != null ? Number(order.sellerPayout) : subtotal * 0.9;
+    const fee = order.platformFee != null ? Number(order.platformFee) : subtotal * 0.1;
+    const seller = sellerMap.get(order.sellerId);
+    const sellerName = order.sellerName || seller?.businessName || seller?.fullName || order.sellerId || "Unknown";
+    const orderType = order.orderType || order.pricingMode || "Retail";
+    const statusSelect = document.createElement("select");
+    ["pending", "confirmed", "dispatched", "delivered", "cancelled"].forEach((status) => {
+      const option = createElement("option", "", status.charAt(0).toUpperCase() + status.slice(1));
+      option.value = status;
+      statusSelect.append(option);
+    });
+    statusSelect.value = order.status || "pending";
+    statusSelect.addEventListener("change", async () => {
+      const nextStatus = statusSelect.value;
+      statusSelect.disabled = true;
+      try {
+        await updateDoc(doc(db, "orders", order.id), {
+          status: nextStatus,
+          updatedAt: serverTimestamp()
+        });
+      } catch (error) {
+        console.error("Could not update order status.", error);
+        statusSelect.value = order.status || "pending";
+        setMessage(ui.adminStatus, firebaseMessage(error), "error");
+      } finally {
+        statusSelect.disabled = false;
+      }
+    });
+    const cells = [
+      createElement("td", "", order.id),
+      createElement("td", "", order.buyerName || order.buyerEmail || order.buyerId || "Unknown"),
+      createElement("td", "", sellerName),
+      createElement("td", "", orderType),
+      createElement("td", "", formatMoney(subtotal)),
+      createElement("td", "", formatMoney(payout)),
+      createElement("td", "", formatMoney(fee))
+    ];
+    const statusCell = document.createElement("td");
+    statusCell.append(statusSelect);
+    row.append(...cells, statusCell);
+    ui.orderList.append(row);
+  });
+}
+
+function showImagePreview(source) {
+  if (!source) {
+    ui.imagePreviewWrap.hidden = true;
+    ui.imagePreview.removeAttribute("src");
+    return;
+  }
+  ui.imagePreview.src = source;
+  ui.imagePreviewWrap.hidden = false;
+}
+
+function resizePhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error("The selected image could not be read."));
+      image.onload = () => {
+        const scale = Math.min(1, 800 / image.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.7));
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveProduct(event) {
+  event.preventDefault();
+  const values = new FormData(ui.productForm);
+  const sellerId = String(values.get("sellerId"));
+  const sellerOption = ui.sellerSelect.options[ui.sellerSelect.selectedIndex];
+  const sellerName = sellerOption?.textContent || "Bayul Official";
+  const retailPrice = Number(values.get("retailPrice"));
+  const stockQty = Number(values.get("stockQty"));
+  const wholesaleValue = String(values.get("wholesalePrice") || "").trim();
+  const minWholesaleQty = Number(values.get("minWholesaleQty"));
+  const payload = {
+    name: String(values.get("name")).trim(),
+    sellerId,
+    sellerName,
+    category: String(values.get("category")),
+    originDzongkhag: String(values.get("originDzongkhag")),
+    unit: String(values.get("unit")),
+    retailPrice,
+    stockQty,
+    minWholesaleQty,
+    harvestTag: String(values.get("harvestTag")).trim(),
+    description: String(values.get("description")).trim(),
+    imageUrl: compressedPhoto || String(values.get("imageUrl") || "").trim(),
+    isAvailable: true,
+    status: "active",
+    price: retailPrice,
+    stock: stockQty,
+    addedBy: "admin",
+    createdAt: serverTimestamp()
+  };
+  if (wholesaleValue) payload.wholesalePrice = Number(wholesaleValue);
+
+  setBusy(ui.productForm, true);
+  try {
+    await addDoc(collection(db, "products"), payload);
+    ui.productForm.reset();
+    compressedPhoto = "";
+    showImagePreview("");
+    setMessage(ui.adminStatus, "Product added successfully.", "info");
+  } catch (error) {
+    console.error("Could not add the product.", error);
+    setMessage(ui.adminStatus, firebaseMessage(error), "error");
+  } finally {
+    setBusy(ui.productForm, false);
+  }
+}
+
+ui.loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const values = new FormData(ui.loginForm);
+  setBusy(ui.loginForm, true);
+  setMessage(ui.authStatus, "", "info");
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      String(values.get("email")).trim(),
+      String(values.get("password"))
+    );
+  } catch (error) {
+    console.error("Admin sign-in failed.", error);
+    setMessage(ui.authStatus, firebaseMessage(error), "error");
+  } finally {
+    setBusy(ui.loginForm, false);
+  }
+});
+
+ui.logoutButton.addEventListener("click", async () => {
+  ui.logoutButton.disabled = true;
+  accessDeniedMessage = "";
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.error("Admin sign-out failed.", error);
+    setMessage(ui.adminStatus, firebaseMessage(error), "error");
+  } finally {
+    ui.logoutButton.disabled = false;
+  }
+});
+
+ui.tabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    ui.tabs.forEach((button) => {
+      const active = button === tab;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    ui.panels.forEach((panel) => {
+      panel.hidden = panel.id !== tab.dataset.tab;
+    });
+  });
+});
+
+ui.productPhoto.addEventListener("change", async () => {
+  const file = ui.productPhoto.files?.[0];
+  if (!file) {
+    compressedPhoto = "";
+    showImagePreview(ui.productImageUrl.value.trim());
+    return;
+  }
+  try {
+    compressedPhoto = await resizePhoto(file);
+    showImagePreview(compressedPhoto);
+  } catch (error) {
+    console.error("Could not resize the product photo.", error);
+    compressedPhoto = "";
+    setMessage(ui.adminStatus, "The selected photo could not be processed.", "error");
+  }
+});
+
+ui.productImageUrl.addEventListener("input", () => {
+  if (!compressedPhoto) showImagePreview(ui.productImageUrl.value.trim());
+});
+
+ui.productForm.addEventListener("submit", saveProduct);
+
+onAuthStateChanged(auth, async (user) => {
+  const requestId = ++authRequest;
+  if (!user) {
+    showAuth(accessDeniedMessage, accessDeniedMessage ? "error" : "info");
+    accessDeniedMessage = "";
+    return;
+  }
+  try {
+    const userDoc = await getDoc(doc(db, "users", user.uid));
+    if (requestId !== authRequest) return;
+    if (!userDoc.exists() || userDoc.data().role !== "admin") {
+      accessDeniedMessage = "Access denied. Admin account required.";
+      await signOut(auth);
+      return;
+    }
+    showAdmin(user);
+  } catch (error) {
+    if (requestId !== authRequest) return;
+    console.error("Could not verify the admin account.", error);
+    accessDeniedMessage = "Access denied. Admin account required.";
+    await signOut(auth);
+  }
+});
