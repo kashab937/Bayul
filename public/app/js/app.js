@@ -154,69 +154,6 @@ const BUYER_CATEGORY_SHORTCUTS = [
   { label: "Snacks", icon: "🥜", category: "Snacks" }
 ];
 
-const DUMMY_PRODUCTS = [
-  {
-    id: "dummy-red-apples",
-    sellerId: "dummy-bayul",
-    name: "Red Apples",
-    description: "Fresh crisp apples from a local Bhutanese orchard.",
-    category: "Fruits",
-    originDzongkhag: "Paro",
-    harvestTag: "Organic",
-    retailPrice: 99,
-    wholesalePrice: 79,
-    minWholesaleQty: 5,
-    stock: 24,
-    unit: "kg",
-    imageUrl: "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=800&q=80"
-  },
-  {
-    id: "dummy-farm-eggs",
-    sellerId: "dummy-bayul",
-    name: "Farm Fresh Eggs",
-    description: "Free-range eggs from a small family farm.",
-    category: "Dairy",
-    originDzongkhag: "Thimphu",
-    harvestTag: "Farm Fresh",
-    retailPrice: 349,
-    wholesalePrice: 299,
-    minWholesaleQty: 6,
-    stock: 18,
-    unit: "pack",
-    imageUrl: "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=800&q=80"
-  },
-  {
-    id: "dummy-mixed-vegetables",
-    sellerId: "dummy-bayul",
-    name: "Fresh Vegetable Basket",
-    description: "A seasonal mix of leafy greens, carrots, tomatoes and peppers.",
-    category: "Vegetables",
-    originDzongkhag: "Punakha",
-    harvestTag: "Local Harvest",
-    retailPrice: 220,
-    wholesalePrice: 180,
-    minWholesaleQty: 4,
-    stock: 15,
-    unit: "basket",
-    imageUrl: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80"
-  },
-  {
-    id: "dummy-organic-honey",
-    sellerId: "dummy-bayul",
-    name: "Organic Mountain Honey",
-    description: "Pure raw honey collected from mountain flowers.",
-    category: "Pantry",
-    originDzongkhag: "Bumthang",
-    harvestTag: "Raw & Organic",
-    retailPrice: 480,
-    wholesalePrice: 420,
-    minWholesaleQty: 5,
-    stock: 20,
-    unit: "jar",
-    imageUrl: "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=800&q=80"
-  }
-];
-
 function formatDate(timestamp) {
   if (!timestamp || typeof timestamp.toDate !== "function") return "Just now";
   return timestamp.toDate().toLocaleDateString();
@@ -380,14 +317,8 @@ function renderBuyerDashboard() {
   grid.append(productsCard, ordersCard);
   workspaceContent.append(grid);
 
-  let catalogProducts = [...DUMMY_PRODUCTS];
+  let catalogProducts = [];
   const sellerProfiles = new Map();
-  sellerProfiles.set("dummy-bayul", {
-    businessName: "Bayul Local Farm",
-    fullName: "Bayul Local Farm",
-    isVerified: true
-  });
-
   async function renderCatalog() {
     const search = searchBar.querySelector("#buyer-product-search").value.trim().toLowerCase();
     const origin = filterBar.querySelector("#buyer-origin-filter").value;
@@ -505,7 +436,7 @@ function renderBuyerDashboard() {
   });
 
   watch(query(collection(db, "products"), where("isAvailable", "==", true)), async (products) => {
-    catalogProducts = [...DUMMY_PRODUCTS, ...products];
+    catalogProducts = products;
     const sellerIds = [...new Set(products.map((product) => product.sellerId).filter(Boolean))];
     await Promise.all(sellerIds.map(async (sellerId) => {
       if (sellerProfiles.has(sellerId)) return;
