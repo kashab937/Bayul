@@ -54,13 +54,6 @@
     .admin-toggle { display: inline-flex; align-items: center; gap: 7px; color: #75645c; font-size: 11px; font-weight: 700; cursor: pointer; }
     .admin-toggle input { width: 34px; height: 18px; margin: 0; accent-color: #b83408; }
     .admin-danger { min-height: 36px; padding: 0 11px; border: 1px solid #dfb7aa; border-radius: 6px; background: #fff; color: #9a3a12; cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; }
-    .admin-seller-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .admin-seller-card { display: grid; gap: 8px; padding: 16px; border: 1px solid #eee0d7; border-radius: 9px; background: #fff; }
-    .admin-seller-card h3 { margin: 0; color: #38251d; font-size: 15px; }
-    .admin-seller-card p { margin: 0; color: #75645c; font-size: 12px; line-height: 1.45; }
-    .admin-seller-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; }
-    .admin-status-badge { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #fff4ea; color: #9a3a12; font-size: 10px; font-weight: 800; }
-    .admin-status-badge.is-verified { background: #edf6e8; color: #487536; }
     .admin-table-wrap { overflow-x: auto; }
     .admin-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .admin-table th { padding: 10px 9px; border-bottom: 1px solid #eee0d7; color: #75645c; font-size: 10px; text-align: left; text-transform: uppercase; letter-spacing: .04em; }
@@ -71,7 +64,6 @@
     @media (max-width: 900px) {
       .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .admin-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .admin-seller-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
       .admin-header { align-items: flex-start; flex-direction: column; }
@@ -131,7 +123,7 @@
       <div class="admin-kpi-grid">
         <article class="admin-kpi"><span>Total GMV (BTN)</span><strong id="kpi-gmv">BTN 0</strong></article>
         <article class="admin-kpi"><span>Bayul Commission (10% BTN)</span><strong id="kpi-commission">BTN 0</strong></article>
-        <article class="admin-kpi"><span>Pending Seller Approvals</span><strong id="kpi-pending">0</strong></article>
+        <article class="admin-kpi"><span>Total Sellers</span><strong id="kpi-sellers">0</strong></article>
         <article class="admin-kpi"><span>Active Products</span><strong id="kpi-products">0</strong></article>
       </div>
       <div class="admin-activity-grid">
@@ -160,6 +152,10 @@
           <div class="app-field">
             <label for="seller-select">Assign to Seller</label>
             <select id="seller-select" name="sellerId" required></select>
+          </div>
+          <div class="app-field">
+            <label for="seller-name">Seller Name</label>
+            <input id="seller-name" name="sellerName" type="text" maxlength="160" value="Bayul Official" required>
           </div>
           <div class="app-field">
             <label for="product-category">Category</label>
@@ -244,8 +240,15 @@
     <section id="sellers-panel" class="admin-panel-section" role="tabpanel" hidden>
       <article class="admin-card">
         <h2>Sellers Directory</h2>
-        <p>Verify producer accounts or revoke their verified status.</p>
-        <div id="seller-list" class="admin-seller-grid"><div class="admin-empty">Loading sellers...</div></div>
+        <p>All producer accounts currently registered in Bayul.</p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Business Name</th><th>Owner Name</th><th>Email</th><th>Origin Dzongkhag</th></tr>
+            </thead>
+            <tbody id="seller-list"><tr><td colspan="4" class="admin-empty">Loading sellers...</td></tr></tbody>
+          </table>
+        </div>
       </article>
     </section>
 

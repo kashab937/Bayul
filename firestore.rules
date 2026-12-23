@@ -27,11 +27,6 @@ service cloud.firestore {
         && get(userPath(request.auth.uid)).data.status == "active";
     }
 
-    function isVerifiedSeller(uid) {
-      return exists(sellerProfilePath(uid))
-        && get(sellerProfilePath(uid)).data.isVerified == true;
-    }
-
     match /users/{uid} {
       allow create: if signedIn()
         && request.auth.uid == uid
@@ -73,19 +68,6 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow get, list: if isAdmin()
         || (signedIn() && (request.auth.uid == uid || hasRole("buyer")));
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          "isVerified", "verifiedBy", "verifiedAt"
-        ])
-        && request.resource.data.isVerified is bool
-        && (
-          (
-            request.resource.data.isVerified == true
-            && request.resource.data.verifiedBy == request.auth.uid
-            && request.resource.data.verifiedAt == request.time
-          )
-          || request.resource.data.isVerified == false
-        );
       allow delete: if false;
     }
 
@@ -96,7 +78,6 @@ service cloud.firestore {
           || resource.data.sellerId == request.auth.uid
         ));
       allow create: if hasRole("seller")
-        && isVerifiedSeller(request.auth.uid)
         && request.resource.data.keys().hasAll([
           "sellerId", "sellerName", "name", "description", "category", "originDzongkhag",
           "unit", "retailPrice", "stockQty", "harvestTag", "imageUrl", "isAvailable",

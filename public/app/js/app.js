@@ -400,8 +400,6 @@ function renderBuyerDashboard() {
       Snacks: ["Snacks", "Dried Fruits & Nuts"]
     };
     const filtered = catalogProducts.filter((product) => {
-      const seller = sellerProfiles.get(product.sellerId);
-      if (!seller || seller.isVerified !== true) return false;
       if (category !== "All" && !(categoryAliases[category] || [category]).includes(product.category)) return false;
       if (origin !== "All" && product.originDzongkhag !== origin) return false;
       const haystack = `${product.name || ""} ${product.description || ""} ${product.category || ""}`.toLowerCase();
@@ -418,7 +416,9 @@ function renderBuyerDashboard() {
       const retailPrice = Number(product.retailPrice ?? product.price ?? 0);
       const wholesalePrice = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
       const minQty = Number(product.minWholesaleQty ?? product.minOrderQty ?? 1);
-      const seller = sellerProfiles.get(product.sellerId);
+      const seller = sellerProfiles.get(product.sellerId) || {
+        businessName: product.sellerName || "Bayul Producer"
+      };
       const card = element("article", "buyer-product-card");
       const image = element("div", "buyer-product-image");
       if (product.imageUrl) {
@@ -435,7 +435,7 @@ function renderBuyerDashboard() {
       badges.append(element("span", "buyer-tag-badge", product.harvestTag || "Organic"));
       body.append(badges);
       body.append(element("h3", "", product.name || "Untitled product"));
-      body.append(element("p", "buyer-seller-name", `Verified Producer: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
+      body.append(element("p", "buyer-seller-name", `Seller: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
       const prices = element("div", "buyer-price-block");
       if (buyerPricingMode === "wholesale" && wholesalePrice != null) {
         prices.append(element("strong", "", `Wholesale ${money(wholesalePrice)}`));
@@ -782,9 +782,7 @@ function renderSellerDashboard() {
   headingCopy.append(element("p", "app-eyebrow", "Seller / Producer"));
   headingCopy.append(element("h1", "", businessName));
   headingCopy.append(element("p", "seller-origin", `Origin: ${originDzongkhag}`));
-  const status = element("span", `seller-status-badge ${currentProfile.isVerified ? "is-verified" : ""}`,
-    currentProfile.isVerified ? "Verified Producer" : "Awaiting Admin Approval");
-  heading.append(headingCopy, status);
+  heading.append(headingCopy);
   workspaceContent.append(heading);
 
   const metrics = element("div", "seller-metrics");
@@ -808,11 +806,8 @@ function renderSellerDashboard() {
   workspaceContent.append(metrics);
 
   const grid = element("div", "seller-dashboard-grid");
-  const productCard = sectionCard("Add Organic Product", currentProfile.isVerified
-    ? "Create a complete listing for Bayul buyers."
-    : "Your seller account is awaiting Admin verification. Product listing is disabled.", true);
+  const productCard = sectionCard("Add Organic Product", "Create a complete listing for Bayul buyers.", true);
   productCard.classList.add("seller-product-form-card");
-  const verificationNote = productCard.querySelector("p");
   const productForm = document.createElement("form");
   productForm.className = "seller-product-form";
   productForm.innerHTML = `
@@ -857,11 +852,10 @@ function renderSellerDashboard() {
     }
   });
   productForm.querySelectorAll("input, select, textarea, button").forEach((control) => {
-    control.disabled = !currentProfile.isVerified;
+    control.disabled = false;
   });
   productForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!currentProfile.isVerified) return;
     const submit = productForm.querySelector("button[type='submit']");
     const values = new FormData(productForm);
     const retailPrice = Math.round(Number(values.get("retailPrice")) * 100) / 100;
@@ -901,7 +895,7 @@ function renderSellerDashboard() {
       console.error("Could not add the product.", error);
       setMessage(workspaceMessage, firebaseMessage(error), "error");
     } finally {
-      submit.disabled = !currentProfile.isVerified;
+      submit.disabled = false;
     }
   });
   productCard.append(productForm);
@@ -917,36 +911,6 @@ function renderSellerDashboard() {
   ordersCard.append(ordersList);
   grid.append(productCard, productsCard, ordersCard);
   workspaceContent.append(grid);
-
-  const stopSellerProfile = onSnapshot(
-    doc(db, "seller_profiles", currentUser.uid),
-    (snapshot) => {
-      if (!snapshot.exists()) return;
-      const seller = snapshot.data();
-      currentProfile.sellerProfile = seller;
-      currentProfile.isVerified = seller.isVerified === true;
-      const liveBusinessName = seller.businessName || seller.fullName || currentProfile.fullName || "Bayul Seller";
-      const liveOrigin = seller.dzongkhag || seller.dzongkhagOrCity || currentProfile.dzongkhagOrCity || "Origin not set";
-      headingCopy.replaceChildren(
-        element("p", "app-eyebrow", "Seller / Producer"),
-        element("h1", "", liveBusinessName),
-        element("p", "seller-origin", `Origin: ${liveOrigin}`)
-      );
-      status.className = `seller-status-badge ${currentProfile.isVerified ? "is-verified" : ""}`;
-      status.textContent = currentProfile.isVerified ? "Verified Producer" : "Awaiting Admin Approval";
-      verificationNote.textContent = currentProfile.isVerified
-        ? "Create a complete listing for Bayul buyers."
-        : "Your seller account is awaiting Admin verification. Product listing is disabled.";
-      productForm.querySelectorAll("input, select, textarea, button").forEach((control) => {
-        control.disabled = !currentProfile.isVerified;
-      });
-    },
-    (error) => {
-      console.error("Could not monitor seller approval status.", error);
-      setMessage(workspaceMessage, firebaseMessage(error), "error");
-    }
-  );
-  subscriptions.push(stopSellerProfile);
 
   watch(query(collection(db, "products"), where("sellerId", "==", currentUser.uid)), (products) => {
     const activeCount = products.filter((product) => product.isAvailable === true ||
@@ -1094,12 +1058,9 @@ function renderSellerDashboard() {
 
 function renderAdminDashboard() {
   workspaceContent.replaceChildren(
-    workspaceHeading("Admin Dashboard", `Welcome, ${currentProfile.fullName}. Review sellers and monitor marketplace orders.`)
+    workspaceHeading("Admin Dashboard", `Welcome, ${currentProfile.fullName}. Monitor marketplace orders.`)
   );
   const grid = element("div", "workspace-grid");
-  const sellersCard = sectionCard("Seller approvals", "Approve Seller / Producer accounts before they can list products.", true);
-  const sellersList = element("div", "workspace-list");
-  sellersCard.append(sellersList);
   const ordersCard = sectionCard("Marketplace orders", "Order totals include the 10% platform commission and 90% seller payout.", true);
   const metrics = element("div", "metric-grid");
   const feeMetric = element("div", "metric");
@@ -1117,44 +1078,8 @@ function renderAdminDashboard() {
   metrics.append(feeMetric, payoutMetric, orderMetric);
   const ordersList = element("div", "workspace-list");
   ordersCard.append(metrics, ordersList);
-  grid.append(sellersCard, ordersCard);
+  grid.append(ordersCard);
   workspaceContent.append(grid);
-
-  watch(query(collection(db, "seller_profiles"), where("isVerified", "==", false)), (sellers) => {
-    if (!sellers.length) {
-      emptyMessage(sellersList, "There are no sellers waiting for approval.");
-      return;
-    }
-    sellersList.replaceChildren();
-    sellers.forEach((seller) => {
-      const item = element("article", "workspace-item");
-      const details = document.createElement("div");
-      details.append(element("h3", "", seller.fullName || "Seller"));
-      details.append(element("p", "", `${seller.email || ""} · ${seller.dzongkhagOrCity || ""}`));
-      const meta = element("div", "item-meta");
-      meta.append(element("span", "", `Joined ${formatDate(seller.createdAt)}`));
-      const approve = element("button", "app-button", "Approve seller");
-      approve.type = "button";
-      approve.addEventListener("click", async () => {
-        approve.disabled = true;
-        try {
-          await updateDoc(doc(db, "seller_profiles", seller.id), {
-            isVerified: true,
-            verifiedBy: currentUser.uid,
-            verifiedAt: serverTimestamp()
-          });
-          setMessage(workspaceMessage, "Seller approved. They can now add products.", "info");
-        } catch (error) {
-          console.error("Could not approve the seller.", error);
-          setMessage(workspaceMessage, firebaseMessage(error), "error");
-          approve.disabled = false;
-        }
-      });
-      meta.append(approve);
-      item.append(details, meta);
-      sellersList.append(item);
-    });
-  });
 
   watch(collection(db, "orders"), (orders) => {
     orders.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
@@ -1206,7 +1131,7 @@ async function showWorkspace(user, requestId) {
       return;
     }
     currentProfile.sellerProfile = sellerSnapshot.data();
-    currentProfile.isVerified = currentProfile.sellerProfile.isVerified === true;
+    currentProfile.isVerified = true;
   }
 
   setMessage(workspaceMessage, "", "info");

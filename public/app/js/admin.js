@@ -29,12 +29,13 @@ const ui = {
   panels: [...document.querySelectorAll("[role='tabpanel']")],
   kpiGmv: document.querySelector("#kpi-gmv"),
   kpiCommission: document.querySelector("#kpi-commission"),
-  kpiPending: document.querySelector("#kpi-pending"),
+  kpiSellers: document.querySelector("#kpi-sellers"),
   kpiProducts: document.querySelector("#kpi-products"),
   recentOrders: document.querySelector("#recent-orders"),
   recentSellers: document.querySelector("#recent-sellers"),
   productForm: document.querySelector("#product-form"),
   sellerSelect: document.querySelector("#seller-select"),
+  sellerName: document.querySelector("#seller-name"),
   productPhoto: document.querySelector("#product-photo"),
   productImageUrl: document.querySelector("#product-image-url"),
   imagePreviewWrap: document.querySelector("#product-image-preview"),
@@ -163,7 +164,7 @@ function renderOverview() {
   const gmv = allOrders.reduce((sum, order) => sum + Number(order.subtotal || 0), 0);
   ui.kpiGmv.textContent = formatMoney(gmv);
   ui.kpiCommission.textContent = formatMoney(gmv * 0.1);
-  ui.kpiPending.textContent = String(sellerProfiles.filter((seller) => seller.isVerified !== true).length);
+  ui.kpiSellers.textContent = String(sellerProfiles.length);
   ui.kpiProducts.textContent = String(allProducts.filter((product) => product.isAvailable === true).length);
 
   renderRecentOrders();
@@ -294,58 +295,22 @@ function renderProducts() {
 function renderSellers() {
   ui.sellerList.replaceChildren();
   if (!sellerProfiles.length) {
-    ui.sellerList.append(createElement("div", "admin-empty", "No seller profiles have been added."));
+    const row = document.createElement("tr");
+    const cell = createElement("td", "admin-empty", "No seller profiles have been added.");
+    cell.colSpan = 4;
+    row.append(cell);
+    ui.sellerList.append(row);
     return;
   }
   sellerProfiles.forEach((seller) => {
-    const card = createElement("article", "admin-seller-card");
-    card.append(
-      createElement("h3", "", seller.businessName || seller.fullName || "Seller"),
-      createElement("p", "", `Owner: ${seller.fullName || "Not provided"}`),
-      createElement("p", "", `Email: ${seller.email || "Not provided"}`),
-      createElement("p", "", `Origin: ${seller.dzongkhag || seller.dzongkhagOrCity || "Not provided"}`)
+    const row = document.createElement("tr");
+    row.append(
+      createElement("td", "", seller.businessName || seller.fullName || "Seller"),
+      createElement("td", "", seller.fullName || "Not provided"),
+      createElement("td", "", seller.email || "Not provided"),
+      createElement("td", "", seller.dzongkhag || seller.dzongkhagOrCity || "Not provided")
     );
-    const footer = createElement("div", "admin-seller-footer");
-    const badge = createElement(
-      "span",
-      `admin-status-badge${seller.isVerified === true ? " is-verified" : ""}`,
-      seller.isVerified === true ? "Verified" : "Pending"
-    );
-    const actions = createElement("div", "admin-product-actions");
-    const approve = createElement("button", "app-button", "Approve Seller");
-    approve.type = "button";
-    approve.disabled = seller.isVerified === true;
-    approve.addEventListener("click", async () => {
-      approve.disabled = true;
-      try {
-        await updateDoc(doc(db, "seller_profiles", seller.id), {
-          isVerified: true,
-          verifiedBy: currentUser.uid,
-          verifiedAt: serverTimestamp()
-        });
-      } catch (error) {
-        console.error("Could not approve the seller.", error);
-        setMessage(ui.adminStatus, firebaseMessage(error), "error");
-        approve.disabled = false;
-      }
-    });
-    const revoke = createElement("button", "admin-danger", "Revoke");
-    revoke.type = "button";
-    revoke.disabled = seller.isVerified !== true;
-    revoke.addEventListener("click", async () => {
-      revoke.disabled = true;
-      try {
-        await updateDoc(doc(db, "seller_profiles", seller.id), { isVerified: false });
-      } catch (error) {
-        console.error("Could not revoke the seller.", error);
-        setMessage(ui.adminStatus, firebaseMessage(error), "error");
-        revoke.disabled = false;
-      }
-    });
-    actions.append(approve, revoke);
-    footer.append(badge, actions);
-    card.append(footer);
-    ui.sellerList.append(card);
+    ui.sellerList.append(row);
   });
 }
 
@@ -443,8 +408,7 @@ async function saveProduct(event) {
   event.preventDefault();
   const values = new FormData(ui.productForm);
   const sellerId = String(values.get("sellerId"));
-  const sellerOption = ui.sellerSelect.options[ui.sellerSelect.selectedIndex];
-  const sellerName = sellerOption?.textContent || "Bayul Official";
+  const sellerName = String(values.get("sellerName")).trim() || "Bayul Official";
   const retailPrice = Number(values.get("retailPrice"));
   const stockQty = Number(values.get("stockQty"));
   const wholesaleValue = String(values.get("wholesalePrice") || "").trim();
@@ -550,6 +514,11 @@ ui.productPhoto.addEventListener("change", async () => {
 
 ui.productImageUrl.addEventListener("input", () => {
   if (!compressedPhoto) showImagePreview(ui.productImageUrl.value.trim());
+});
+
+ui.sellerSelect.addEventListener("change", () => {
+  const selected = ui.sellerSelect.options[ui.sellerSelect.selectedIndex];
+  ui.sellerName.value = selected?.textContent || "Bayul Official";
 });
 
 ui.productForm.addEventListener("submit", saveProduct);
