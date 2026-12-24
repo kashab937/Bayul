@@ -22,6 +22,8 @@ import {
 import { auth, db } from "./firebase-config.js";
 
 const authView = document.querySelector("#auth-view");
+const authOverlay = document.querySelector("#auth-overlay");
+const authCloseButton = document.querySelector("#auth-close-button");
 const workspaceView = document.querySelector("#workspace-view");
 const workspaceContent = document.querySelector("#workspace-content");
 const authStatus = document.querySelector("#auth-status");
@@ -51,6 +53,7 @@ let creatingAccount = false;
 const subscriptions = [];
 let buyerCart = new Map();
 let buyerPricingMode = "retail";
+let pendingAuthAction = null;
 
 function setMessage(element, message, kind) {
   element.textContent = message;
@@ -92,6 +95,20 @@ function setActiveMarketplaceTab(tabName) {
   marketplaceTabs.querySelectorAll(".marketplace-tab").forEach((tab) => {
     tab.classList.toggle("is-active", tab.dataset.tab === tabName);
   });
+}
+
+function openAuthModal(action) {
+  pendingAuthAction = action || { type: "cart" };
+  setAuthMode("login");
+  authOverlay.hidden = false;
+  authView.hidden = false;
+  requestAnimationFrame(() => document.querySelector("#login-email")?.focus());
+}
+
+function closeAuthModal(clearPendingAction = true) {
+  authOverlay.hidden = true;
+  authView.hidden = true;
+  if (clearPendingAction) pendingAuthAction = null;
 }
 
 function stopSubscriptions() {
@@ -242,7 +259,7 @@ function renderOrderItem(order, options) {
 
 function renderBuyerDashboard() {
   workspaceContent.replaceChildren(
-    workspaceHeading("Buyer Shop & My Orders", `Welcome, ${currentProfile.fullName}. Discover verified organic producers across Bhutan.`)
+    workspaceHeading("Buyer Shop & My Orders", `Welcome, ${currentProfile?.fullName || "guest"}. Discover verified organic producers across Bhutan.`)
   );
 
   const grid = element("div", "buyer-workspace-grid");
@@ -394,6 +411,10 @@ function renderBuyerDashboard() {
       add.disabled = stock < 1;
       add.addEventListener("click", () => {
         const requested = Math.max(1, Math.min(stock, Number(quantity.value) || 1));
+        if (!currentUser) {
+          openAuthModal({ type: "add", product, quantity: requested });
+          return;
+        }
         const existing = buyerCart.get(product.id);
         const nextQuantity = Math.min(stock, (existing?.quantity || 0) + requested);
         buyerCart.set(product.id, { product, quantity: nextQuantity });
@@ -446,15 +467,19 @@ function renderBuyerDashboard() {
     await renderCatalog();
   });
 
-  watch(query(collection(db, "orders"), where("buyerId", "==", currentUser.uid)), (orders) => {
-    orders.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-    if (!orders.length) {
-      emptyMessage(ordersList, "You have not placed any orders yet.");
-      return;
-    }
-    ordersList.replaceChildren();
-    orders.forEach((order) => renderBuyerOrder(order, ordersList));
-  });
+  if (currentUser) {
+    watch(query(collection(db, "orders"), where("buyerId", "==", currentUser.uid)), (orders) => {
+      orders.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+      if (!orders.length) {
+        emptyMessage(ordersList, "You have not placed any orders yet.");
+        return;
+      }
+      ordersList.replaceChildren();
+      orders.forEach((order) => renderBuyerOrder(order, ordersList));
+    });
+  } else {
+    emptyMessage(ordersList, "Log in to view and track your orders.");
+  }
 }
 
 function effectiveUnitPrice(product, quantity) {
@@ -472,6 +497,10 @@ function updateBuyerCartCount() {
 }
 
 function openCart() {
+  if (!currentUser) {
+    openAuthModal({ type: "cart" });
+    return;
+  }
   cartOverlay.hidden = false;
   cartDrawer.hidden = false;
   cartDrawer.setAttribute("aria-hidden", "false");
@@ -545,6 +574,10 @@ function renderCart() {
 
 async function placeBuyerCartOrder(event) {
   event.preventDefault();
+  if (!currentUser) {
+    openAuthModal({ type: "place-order" });
+    return;
+  }
   if (!buyerCart.size) return;
   const values = new FormData(cartCheckoutForm);
   const recipientPhone = String(values.get("recipientPhone")).trim();
@@ -1033,7 +1066,7 @@ async function showWorkspace(user, requestId) {
   stopSubscriptions();
   currentUser = user;
   currentProfile = null;
-  authView.hidden = true;
+  closeAuthModal(false);
   workspaceView.hidden = false;
   logoutButton.hidden = false;
   accountLabel.hidden = false;
@@ -1086,6 +1119,32 @@ async function showWorkspace(user, requestId) {
   }
   if (currentProfile.role === "seller") renderSellerDashboard();
   if (currentProfile.role === "admin") renderAdminDashboard();
+  resumePendingAuthAction();
+}
+
+function resumePendingAuthAction() {
+  const action = pendingAuthAction;
+  pendingAuthAction = null;
+  if (!action) return;
+  if (action.type === "add") {
+    const existing = buyerCart.get(action.product.id);
+    const stock = Number(action.product.stockQty ?? action.product.stock ?? 0);
+    const nextQuantity = Math.min(stock, (existing?.quantity || 0) + action.quantity);
+    buyerCart.set(action.product.id, { product: action.product, quantity: nextQuantity });
+    renderCart();
+    openCart();
+  } else if (action.type === "orders") {
+    setActiveMarketplaceTab("orders");
+    document.querySelector(".buyer-orders-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (action.type === "account") {
+    setActiveMarketplaceTab("account");
+    document.querySelector(".app-header")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (action.type === "place-order") {
+    openCart();
+    requestAnimationFrame(() => placeOrderButton.focus());
+  } else {
+    openCart();
+  }
 }
 
 function showSignedOut() {
@@ -1096,19 +1155,26 @@ function showSignedOut() {
   buyerCart = new Map();
   buyerCartButton.hidden = true;
   closeCart();
-  workspaceView.hidden = true;
-  authView.hidden = false;
+  workspaceView.hidden = false;
+  closeAuthModal();
   logoutButton.hidden = true;
   accountLabel.hidden = true;
-  marketplaceTabs.hidden = true;
+  marketplaceTabs.hidden = false;
   workspaceContent.replaceChildren();
   setMessage(workspaceMessage, "", "info");
+  renderBuyerDashboard();
+  setActiveMarketplaceTab("home");
 }
 
 loginTab.addEventListener("click", () => setAuthMode("login"));
 signupTab.addEventListener("click", () => setAuthMode("signup"));
+authCloseButton.addEventListener("click", () => closeAuthModal());
 buyerCartButton.addEventListener("click", openCart);
 tabsCartButton.addEventListener("click", () => {
+  if (!currentUser) {
+    openAuthModal({ type: "cart" });
+    return;
+  }
   setActiveMarketplaceTab("cart");
   openCart();
 });
@@ -1119,8 +1185,16 @@ marketplaceTabs.addEventListener("click", (event) => {
   if (tab.dataset.tab === "home") {
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else if (tab.dataset.tab === "orders") {
+    if (!currentUser) {
+      openAuthModal({ type: "orders" });
+      return;
+    }
     document.querySelector(".buyer-orders-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
   } else if (tab.dataset.tab === "account") {
+    if (!currentUser) {
+      openAuthModal({ type: "account" });
+      return;
+    }
     document.querySelector(".app-header")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 });
