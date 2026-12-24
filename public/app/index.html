@@ -3,10 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#b83408">
+  <meta name="theme-color" content="#1e2d24">
   <meta name="description" content="Bayul marketplace buyer, seller, and producer workspace.">
   <link rel="manifest" href="../manifest.webmanifest">
-  <link rel="icon" type="image/png" href="../favicon.png?v=2">
   <title>Bayul Marketplace Workspace</title>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
@@ -14,17 +13,84 @@
 </head>
 <body class="marketplace-app">
   <header class="app-header">
-    <a class="app-brand" href="./index.html" aria-label="Bayul app home">
-      <img src="../favicon.png?v=2" alt="">
-      <span>bayul<small>Marketplace</small></span>
-    </a>
-    <div class="app-account">
-      <span id="account-label" hidden></span>
-      <button id="buyer-cart-button" class="app-button app-button--quiet" type="button" hidden>
-        Cart <span id="buyer-cart-count" class="buyer-cart-count">0</span>
-      </button>
-      <button id="logout-button" class="app-button app-button--quiet" type="button" hidden>Log Out</button>
+    <div class="header-top">
+      <a class="app-brand" href="./index.html" aria-label="Bayul marketplace home">
+        <span>bayul</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 12 5l8 13M7 18l5-8 5 8"/></svg>
+      </a>
+      <div class="header-location">
+        <label for="header-location-select">Delivering to</label>
+        <select id="header-location-select" aria-label="Delivery Dzongkhag">
+          <option value="All">All Dzongkhags</option>
+          <option value="Bumthang">Bumthang</option>
+          <option value="Chhukha">Chhukha</option>
+          <option value="Dagana">Dagana</option>
+          <option value="Gasa">Gasa</option>
+          <option value="Haa">Haa</option>
+          <option value="Lhuentse">Lhuentse</option>
+          <option value="Mongar">Mongar</option>
+          <option value="Paro">Paro</option>
+          <option value="Pemagatshel">Pemagatshel</option>
+          <option value="Punakha">Punakha</option>
+          <option value="Samdrup Jongkhar">Samdrup Jongkhar</option>
+          <option value="Samtse">Samtse</option>
+          <option value="Sarpang">Sarpang</option>
+          <option value="Thimphu">Thimphu</option>
+          <option value="Trashigang">Trashigang</option>
+          <option value="Trashiyangtse">Trashiyangtse</option>
+          <option value="Trongsa">Trongsa</option>
+          <option value="Tsirang">Tsirang</option>
+          <option value="Wangdue Phodrang">Wangdue Phodrang</option>
+          <option value="Zhemgang">Zhemgang</option>
+        </select>
+      </div>
+      <form id="header-search-form" class="header-search" role="search">
+        <select id="header-category-select" aria-label="Product category">
+          <option value="All">All</option>
+          <option value="Organic Honey">Organic Honey</option>
+          <option value="Cordyceps & Herbs">Cordyceps & Herbs</option>
+          <option value="Red Rice & Grains">Red Rice & Grains</option>
+          <option value="Spices & Tea">Spices & Tea</option>
+          <option value="Dairy & Cheese">Dairy & Cheese</option>
+          <option value="Dried Fruits & Nuts">Dried Fruits & Nuts</option>
+          <option value="Natural Oils">Natural Oils</option>
+        </select>
+        <input id="header-search-input" type="search" placeholder="Search organic Bhutanese products..." aria-label="Search organic Bhutanese products">
+        <button type="submit">Search</button>
+      </form>
+      <div class="header-actions">
+        <button id="account-button" class="header-action" type="button">
+          <small>Hello, sign in</small>
+          <strong>Account</strong>
+        </button>
+        <button id="header-orders-button" class="header-action" type="button">
+          <small>Returns</small>
+          <strong>Orders</strong>
+        </button>
+        <button id="buyer-cart-button" class="header-cart" type="button" aria-label="Open cart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+          <span>Cart</span>
+          <b id="buyer-cart-count">0</b>
+        </button>
+        <button id="logout-button" class="header-logout" type="button" hidden>Log Out</button>
+      </div>
     </div>
+    <nav class="header-secondary" aria-label="Product categories">
+      <div class="header-category-links">
+        <button type="button" class="is-active" data-category="All">All</button>
+        <button type="button" data-category="Organic Honey">Organic Honey</button>
+        <button type="button" data-category="Cordyceps & Herbs">Cordyceps & Herbs</button>
+        <button type="button" data-category="Red Rice & Grains">Red Rice & Grains</button>
+        <button type="button" data-category="Spices & Tea">Spices & Tea</button>
+        <button type="button" data-category="Dairy & Cheese">Dairy & Cheese</button>
+        <button type="button" data-category="Dried Fruits & Nuts">Dried Fruits & Nuts</button>
+        <button type="button" data-category="Natural Oils">Natural Oils</button>
+      </div>
+      <div class="header-pricing-toggle" aria-label="Pricing mode">
+        <button type="button" class="is-active" data-pricing="retail">Retail</button>
+        <button type="button" data-pricing="wholesale">Wholesale</button>
+      </div>
+    </nav>
   </header>
 
   <main class="app-main">
@@ -98,44 +164,6 @@
       <div id="workspace-content"></div>
     </section>
   </main>
-  <nav id="marketplace-tabs" class="marketplace-tabs" aria-label="Marketplace navigation" hidden>
-    <button class="marketplace-tab is-active" type="button" data-tab="home" aria-label="Home">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 10.8 12 3l9 7.8v9.7a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20.5Z"/>
-        <path d="M9 22v-7h6v7"/>
-      </svg>
-      <span>Home</span>
-    </button>
-    <button class="marketplace-tab" type="button" data-tab="wishlist" aria-label="Wishlist">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>
-      </svg>
-      <span>Wishlist</span>
-    </button>
-    <button id="tabs-cart-button" class="marketplace-tab" type="button" data-tab="cart" aria-label="Cart">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/>
-        <circle cx="10" cy="20" r="1"/>
-        <circle cx="18" cy="20" r="1"/>
-      </svg>
-      <span>Cart</span>
-    </button>
-    <button class="marketplace-tab" type="button" data-tab="orders" aria-label="Orders">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m3 6 9-4 9 4-9 4Z"/>
-        <path d="m3 6 9 4 9-4v12l-9 4-9-4Z"/>
-        <path d="M12 10v12"/>
-      </svg>
-      <span>Orders</span>
-    </button>
-    <button class="marketplace-tab" type="button" data-tab="account" aria-label="Account">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="7" r="4"/>
-        <path d="M4 21a8 8 0 0 1 16 0"/>
-      </svg>
-      <span>Account</span>
-    </button>
-  </nav>
   <div id="cart-overlay" class="buyer-cart-overlay" hidden></div>
   <aside id="cart-drawer" class="buyer-cart-drawer" aria-label="Shopping cart" aria-hidden="true" hidden>
     <div class="buyer-cart-header">

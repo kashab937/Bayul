@@ -28,10 +28,15 @@ const workspaceView = document.querySelector("#workspace-view");
 const workspaceContent = document.querySelector("#workspace-content");
 const authStatus = document.querySelector("#auth-status");
 const workspaceMessage = document.querySelector("#workspace-message");
-const accountLabel = document.querySelector("#account-label");
 const logoutButton = document.querySelector("#logout-button");
 const buyerCartButton = document.querySelector("#buyer-cart-button");
 const buyerCartCount = document.querySelector("#buyer-cart-count");
+const accountButton = document.querySelector("#account-button");
+const headerOrdersButton = document.querySelector("#header-orders-button");
+const headerLocationSelect = document.querySelector("#header-location-select");
+const headerSearchForm = document.querySelector("#header-search-form");
+const headerCategorySelect = document.querySelector("#header-category-select");
+const headerSearchInput = document.querySelector("#header-search-input");
 const cartOverlay = document.querySelector("#cart-overlay");
 const cartDrawer = document.querySelector("#cart-drawer");
 const cartCloseButton = document.querySelector("#cart-close-button");
@@ -43,8 +48,6 @@ const loginPanel = document.querySelector("#login-panel");
 const signupPanel = document.querySelector("#signup-panel");
 const loginTab = document.querySelector("#login-tab");
 const signupTab = document.querySelector("#signup-tab");
-const marketplaceTabs = document.querySelector("#marketplace-tabs");
-const tabsCartButton = document.querySelector("#tabs-cart-button");
 
 let currentUser = null;
 let currentProfile = null;
@@ -89,12 +92,6 @@ function setAuthMode(mode) {
   loginTab.setAttribute("aria-selected", String(isLogin));
   signupTab.setAttribute("aria-selected", String(!isLogin));
   setMessage(authStatus, "", "info");
-}
-
-function setActiveMarketplaceTab(tabName) {
-  marketplaceTabs.querySelectorAll(".marketplace-tab").forEach((tab) => {
-    tab.classList.toggle("is-active", tab.dataset.tab === tabName);
-  });
 }
 
 function openAuthModal(action) {
@@ -293,10 +290,6 @@ function renderBuyerDashboard() {
       <label for="buyer-origin-filter">Dzongkhag</label>
       <select id="buyer-origin-filter"><option value="All">All Dzongkhags</option>${DZONGKHAGS.map((item) => `<option value="${item}">${item}</option>`).join("")}</select>
     </div>
-    <div class="buyer-pricing-toggle" aria-label="Pricing mode">
-      <button type="button" class="is-active" data-pricing="retail">Retail</button>
-      <button type="button" data-pricing="wholesale">Wholesale</button>
-    </div>
   `;
   const pills = element("div", "buyer-category-shortcuts");
   const allPill = element("button", "buyer-category-shortcut is-active");
@@ -310,6 +303,7 @@ function renderBuyerDashboard() {
     pill.dataset.category = category;
     pill.innerHTML = `<span>${icon}</span><b>${label}</b>`;
     pill.addEventListener("click", () => {
+      selectedCategory = category;
       pills.querySelectorAll(".buyer-category-shortcut").forEach((item) => item.classList.remove("is-active"));
       pill.classList.add("is-active");
       renderCatalog();
@@ -317,6 +311,7 @@ function renderBuyerDashboard() {
     pills.append(pill);
   });
   allPill.addEventListener("click", () => {
+    selectedCategory = "All";
     pills.querySelectorAll(".buyer-category-shortcut").forEach((item) => item.classList.remove("is-active"));
     allPill.classList.add("is-active");
     renderCatalog();
@@ -335,11 +330,12 @@ function renderBuyerDashboard() {
   workspaceContent.append(grid);
 
   let catalogProducts = [];
+  let selectedCategory = "All";
   const sellerProfiles = new Map();
   async function renderCatalog() {
     const search = searchBar.querySelector("#buyer-product-search").value.trim().toLowerCase();
     const origin = filterBar.querySelector("#buyer-origin-filter").value;
-    const category = pills.querySelector(".is-active")?.dataset.category || "All";
+    const category = selectedCategory;
     const categoryAliases = {
       Fruits: ["Fruits", "Dried Fruits & Nuts"],
       Vegetables: ["Vegetables"],
@@ -428,7 +424,10 @@ function renderBuyerDashboard() {
     });
   }
 
-  searchBar.querySelector("#buyer-product-search").addEventListener("input", renderCatalog);
+  searchBar.querySelector("#buyer-product-search").addEventListener("input", (event) => {
+    headerSearchInput.value = event.target.value;
+    renderCatalog();
+  });
   searchBar.querySelector("#buyer-mic-button").addEventListener("click", () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -447,24 +446,47 @@ function renderBuyerDashboard() {
     recognition.onerror = () => setMessage(workspaceMessage, "Voice search could not start. Please try again.", "error");
     recognition.start();
   });
-  filterBar.querySelector("#buyer-origin-filter").addEventListener("change", renderCatalog);
-  filterBar.querySelectorAll("[data-pricing]").forEach((button) => {
-    button.addEventListener("click", () => {
-      buyerPricingMode = button.dataset.pricing;
-      filterBar.querySelectorAll("[data-pricing]").forEach((item) => item.classList.toggle("is-active", item === button));
-      renderCatalog();
+  filterBar.querySelector("#buyer-origin-filter").addEventListener("change", (event) => {
+    headerLocationSelect.value = event.target.value;
+    renderCatalog();
+  });
+  window.addEventListener("bayul-category-change", (event) => {
+    selectedCategory = event.detail.category;
+    pills.querySelectorAll(".buyer-category-shortcut").forEach((item) => {
+      item.classList.toggle("is-active", item.dataset.category === selectedCategory);
     });
+    renderCatalog();
+  });
+  window.addEventListener("bayul-pricing-change", () => renderCatalog());
+  window.addEventListener("bayul-search-change", (event) => {
+    searchBar.querySelector("#buyer-product-search").value = event.detail.search;
+    renderCatalog();
+  });
+  window.addEventListener("bayul-origin-change", (event) => {
+    filterBar.querySelector("#buyer-origin-filter").value = event.detail.origin;
+    renderCatalog();
   });
 
-  watch(query(collection(db, "products"), where("isAvailable", "==", true)), async (products) => {
-    catalogProducts = products;
-    const sellerIds = [...new Set(products.map((product) => product.sellerId).filter(Boolean))];
-    await Promise.all(sellerIds.map(async (sellerId) => {
-      if (sellerProfiles.has(sellerId)) return;
-      const snapshot = await getDoc(doc(db, "seller_profiles", sellerId));
-      sellerProfiles.set(sellerId, snapshot.exists() ? snapshot.data() : null);
-    }));
-    await renderCatalog();
+  watch(collection(db, "products"), async (products) => {
+    try {
+      catalogProducts = products.filter((product) => product.isAvailable !== false);
+      const sellerIds = [...new Set(catalogProducts.map((product) => product.sellerId).filter(Boolean))];
+      await Promise.all(sellerIds.map(async (sellerId) => {
+        if (sellerProfiles.has(sellerId)) return;
+        try {
+          const snapshot = await getDoc(doc(db, "seller_profiles", sellerId));
+          sellerProfiles.set(sellerId, snapshot.exists() ? snapshot.data() : null);
+        } catch (error) {
+          console.error("Could not load the seller profile.", error);
+          sellerProfiles.set(sellerId, null);
+        }
+      }));
+      await renderCatalog();
+    } catch (error) {
+      console.error("Could not load Bayul products.", error);
+      setMessage(workspaceMessage, firebaseMessage(error), "error");
+      productsGrid.replaceChildren(element("p", "workspace-empty", "Products could not be loaded. Please try again."));
+    }
   });
 
   if (currentUser) {
@@ -493,7 +515,6 @@ function effectiveUnitPrice(product, quantity) {
 function updateBuyerCartCount() {
   const count = [...buyerCart.values()].reduce((sum, item) => sum + item.quantity, 0);
   buyerCartCount.textContent = String(count);
-  buyerCartButton.hidden = currentProfile?.role !== "buyer";
 }
 
 function openCart() {
@@ -1069,8 +1090,6 @@ async function showWorkspace(user, requestId) {
   closeAuthModal(false);
   workspaceView.hidden = false;
   logoutButton.hidden = false;
-  accountLabel.hidden = false;
-  accountLabel.textContent = user.email || "";
   workspaceContent.replaceChildren();
   setMessage(workspaceMessage, "Loading your Bayul profile…", "info");
 
@@ -1087,6 +1106,8 @@ async function showWorkspace(user, requestId) {
     return;
   }
   currentProfile = { ...profile, isVerified: false };
+  accountButton.querySelector("small").textContent = "Signed in";
+  accountButton.querySelector("strong").textContent = profile.fullName || user.email || "Account";
   if (profile.role === "seller") {
     const sellerSnapshot = await getDoc(doc(db, "seller_profiles", user.uid));
     if (requestId !== authRequest || currentUser?.uid !== user.uid) return;
@@ -1110,11 +1131,7 @@ async function showWorkspace(user, requestId) {
       if (addressInput) addressInput.value = currentProfile.dzongkhagOrCity || "";
     }
     renderBuyerDashboard();
-    marketplaceTabs.hidden = false;
-    setActiveMarketplaceTab("home");
   } else {
-    buyerCartButton.hidden = true;
-    marketplaceTabs.hidden = true;
     closeCart();
   }
   if (currentProfile.role === "seller") renderSellerDashboard();
@@ -1134,10 +1151,8 @@ function resumePendingAuthAction() {
     renderCart();
     openCart();
   } else if (action.type === "orders") {
-    setActiveMarketplaceTab("orders");
     document.querySelector(".buyer-orders-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
   } else if (action.type === "account") {
-    setActiveMarketplaceTab("account");
     document.querySelector(".app-header")?.scrollIntoView({ behavior: "smooth", block: "start" });
   } else if (action.type === "place-order") {
     openCart();
@@ -1153,50 +1168,55 @@ function showSignedOut() {
   currentUser = null;
   currentProfile = null;
   buyerCart = new Map();
-  buyerCartButton.hidden = true;
   closeCart();
   workspaceView.hidden = false;
   closeAuthModal();
   logoutButton.hidden = true;
-  accountLabel.hidden = true;
-  marketplaceTabs.hidden = false;
+  accountButton.querySelector("small").textContent = "Hello, sign in";
+  accountButton.querySelector("strong").textContent = "Account";
   workspaceContent.replaceChildren();
   setMessage(workspaceMessage, "", "info");
   renderBuyerDashboard();
-  setActiveMarketplaceTab("home");
 }
 
 loginTab.addEventListener("click", () => setAuthMode("login"));
 signupTab.addEventListener("click", () => setAuthMode("signup"));
 authCloseButton.addEventListener("click", () => closeAuthModal());
 buyerCartButton.addEventListener("click", openCart);
-tabsCartButton.addEventListener("click", () => {
-  if (!currentUser) {
-    openAuthModal({ type: "cart" });
-    return;
-  }
-  setActiveMarketplaceTab("cart");
-  openCart();
+accountButton.addEventListener("click", () => {
+  if (!currentUser) openAuthModal({ type: "account" });
 });
-marketplaceTabs.addEventListener("click", (event) => {
-  const tab = event.target.closest(".marketplace-tab");
-  if (!tab || tab === tabsCartButton) return;
-  setActiveMarketplaceTab(tab.dataset.tab);
-  if (tab.dataset.tab === "home") {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  } else if (tab.dataset.tab === "orders") {
-    if (!currentUser) {
-      openAuthModal({ type: "orders" });
-      return;
-    }
-    document.querySelector(".buyer-orders-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  } else if (tab.dataset.tab === "account") {
-    if (!currentUser) {
-      openAuthModal({ type: "account" });
-      return;
-    }
-    document.querySelector(".app-header")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+headerOrdersButton.addEventListener("click", () => {
+  if (!currentUser) openAuthModal({ type: "orders" });
+  else document.querySelector(".buyer-orders-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+headerLocationSelect.addEventListener("change", () => {
+  window.dispatchEvent(new CustomEvent("bayul-origin-change", { detail: { origin: headerLocationSelect.value } }));
+});
+headerSearchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  window.dispatchEvent(new CustomEvent("bayul-search-change", { detail: { search: headerSearchInput.value } }));
+  document.querySelector(".buyer-product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+headerSearchInput.addEventListener("input", () => {
+  window.dispatchEvent(new CustomEvent("bayul-search-change", { detail: { search: headerSearchInput.value } }));
+});
+headerCategorySelect.addEventListener("change", () => {
+  window.dispatchEvent(new CustomEvent("bayul-category-change", { detail: { category: headerCategorySelect.value } }));
+});
+document.querySelectorAll(".header-category-links [data-category]").forEach((button) => {
+  button.addEventListener("click", () => {
+    headerCategorySelect.value = button.dataset.category;
+    document.querySelectorAll(".header-category-links [data-category]").forEach((item) => item.classList.toggle("is-active", item === button));
+    window.dispatchEvent(new CustomEvent("bayul-category-change", { detail: { category: button.dataset.category } }));
+  });
+});
+document.querySelectorAll(".header-pricing-toggle [data-pricing]").forEach((button) => {
+  button.addEventListener("click", () => {
+    buyerPricingMode = button.dataset.pricing;
+    document.querySelectorAll(".header-pricing-toggle [data-pricing]").forEach((item) => item.classList.toggle("is-active", item === button));
+    window.dispatchEvent(new CustomEvent("bayul-pricing-change"));
+  });
 });
 cartCloseButton.addEventListener("click", closeCart);
 cartOverlay.addEventListener("click", closeCart);
