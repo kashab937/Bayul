@@ -7,7 +7,7 @@
   position: relative;
   z-index: 20;
   color: #fff;
-  background: #1e2d24;
+  background: #d87530;
 }
 .header-top {
   display: flex;
@@ -16,15 +16,15 @@
   gap: 18px;
   padding: 10px max(20px, calc((100vw - 1120px) / 2));
 }
-.app-brand { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: 27px; font-weight: 700; text-decoration: none; }
-.app-brand svg { width: 20px; height: 20px; fill: none; stroke: #d9a441; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.app-brand { display: inline-flex; flex: 0 0 auto; align-items: center; text-decoration: none; }
+.app-brand img { display: block; width: auto; height: 46px; object-fit: contain; }
 .header-location { display: grid; flex: 0 0 auto; gap: 2px; }
 .header-location label { color: #d8e2dc; font-size: 10px; }
 .header-location select { max-width: 132px; border: 0; background: transparent; color: #fff; font: inherit; font-size: 12px; font-weight: 700; }
 .header-location select option { color: #38251d; }
 .header-search { display: flex; flex: 1 1 auto; min-width: 280px; overflow: hidden; border-radius: 7px; background: #fff; }
 .header-search input { flex: 1 1 auto; min-width: 0; padding: 11px 13px; border: 0; outline: 0; color: #38251d; font: inherit; font-size: 14px; }
-.header-search button { padding: 0 18px; border: 0; background: #d18432; color: #fff; cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; }
+.header-search button { padding: 0 18px; border: 0; background: #b64b24; color: #fff; cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; }
 .header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
 .header-action,
 .header-cart,
@@ -43,7 +43,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 6px max(20px, calc((100vw - 1120px) / 2)) 6px clamp(20px, 10.3vw, 120px);
-  background: #2c3e33;
+  background: #ed9a60;
 }
 .header-category-links { display: flex; min-width: 0; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
 .header-category-links button {
