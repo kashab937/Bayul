@@ -35,7 +35,6 @@ const accountButton = document.querySelector("#account-button");
 const headerOrdersButton = document.querySelector("#header-orders-button");
 const headerLocationSelect = document.querySelector("#header-location-select");
 const headerSearchForm = document.querySelector("#header-search-form");
-const headerCategorySelect = document.querySelector("#header-category-select");
 const headerSearchInput = document.querySelector("#header-search-input");
 const cartOverlay = document.querySelector("#cart-overlay");
 const cartDrawer = document.querySelector("#cart-drawer");
@@ -55,7 +54,6 @@ let authRequest = 0;
 let creatingAccount = false;
 const subscriptions = [];
 let buyerCart = new Map();
-let buyerPricingMode = "retail";
 let pendingAuthAction = null;
 
 function setMessage(element, message, kind) {
@@ -160,14 +158,6 @@ const PRODUCT_CATEGORIES = [
   "Natural Oils"
 ];
 
-const BUYER_CATEGORY_SHORTCUTS = [
-  { label: "Fruits", icon: "🍎", category: "Fruits" },
-  { label: "Vegetables", icon: "🥬", category: "Vegetables" },
-  { label: "Dairy", icon: "🥛", category: "Dairy" },
-  { label: "Pantry", icon: "🫙", category: "Pantry" },
-  { label: "Snacks", icon: "🥜", category: "Snacks" }
-];
-
 function formatDate(timestamp) {
   if (!timestamp || typeof timestamp.toDate !== "function") return "Just now";
   return timestamp.toDate().toLocaleDateString();
@@ -255,30 +245,62 @@ function renderOrderItem(order, options) {
 }
 
 function renderBuyerDashboard() {
+  const resultLabel = element("div", "buyer-result-label");
+  const resultText = element("span");
+  const clearButton = element("button", "", "Clear");
+  clearButton.type = "button";
+  resultLabel.append(resultText, clearButton);
   const productsGrid = element("div", "buyer-product-grid");
-  workspaceContent.replaceChildren(productsGrid);
+  workspaceContent.replaceChildren(resultLabel, productsGrid);
 
   let catalogProducts = [];
   let selectedCategory = "All";
   let selectedOrigin = "All";
   let searchTerm = "";
   const sellerProfiles = new Map();
+  function updateResultLabel() {
+    const query = searchTerm.trim();
+    const parts = [];
+    if (query) parts.push(`Showing results for "${query}" (including related items)`);
+    else if (selectedCategory !== "All") parts.push(`Showing "${selectedCategory}" products`);
+    else parts.push("Showing all products");
+    if (selectedOrigin !== "All") parts.push(`in ${selectedOrigin}`);
+    resultText.textContent = parts.join(" ");
+    clearButton.hidden = !query && selectedCategory === "All" && selectedOrigin === "All";
+  }
   async function renderCatalog() {
     const category = selectedCategory;
     const search = searchTerm.trim().toLowerCase();
-    const filtered = catalogProducts.filter((product) => {
+    const words = search.split(/\s+/).filter(Boolean);
+    const filtered = catalogProducts.map((product) => {
       if (category !== "All" && product.category !== category) return false;
       if (selectedOrigin !== "All" && product.originDzongkhag !== selectedOrigin) return false;
-      const haystack = `${product.name || ""} ${product.description || ""} ${product.category || ""}`.toLowerCase();
-      return !search || haystack.includes(search);
-    });
+      if (!search) return { product, rank: 0 };
+      const name = String(product.name || "").toLowerCase();
+      const seller = sellerProfiles.get(product.sellerId) || {};
+      const related = [
+        product.category,
+        product.originDzongkhag,
+        product.harvestTag,
+        product.sellerName,
+        seller.businessName,
+        seller.fullName,
+        product.description
+      ].filter(Boolean).join(" ").toLowerCase();
+      const nameMatch = words.every((word) => name.includes(word));
+      const relatedMatch = words.every((word) => related.includes(word));
+      if (!nameMatch && !relatedMatch) return null;
+      const rank = name === search ? 0 : nameMatch ? 1 : 2;
+      return { product, rank };
+    }).filter(Boolean).sort((a, b) => a.rank - b.rank);
 
     if (!filtered.length) {
       productsGrid.replaceChildren(element("p", "workspace-empty", "No products match your filters."));
+      updateResultLabel();
       return;
     }
     productsGrid.replaceChildren();
-    filtered.forEach((product) => {
+    filtered.forEach(({ product }) => {
       const stock = Number(product.stockQty ?? product.stock ?? 0);
       const retailPrice = Number(product.retailPrice ?? product.price ?? 0);
       const wholesalePrice = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
@@ -304,14 +326,9 @@ function renderBuyerDashboard() {
       body.append(element("h3", "", product.name || "Untitled product"));
       body.append(element("p", "buyer-seller-name", `Seller: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
       const prices = element("div", "buyer-price-block");
-      if (buyerPricingMode === "wholesale" && wholesalePrice != null) {
-        prices.append(element("strong", "", `Wholesale ${money(wholesalePrice)}`));
-        prices.append(element("span", "", `Retail ${money(retailPrice)} · min qty ${minQty}`));
-      } else {
-        prices.append(element("strong", "", `Retail ${money(retailPrice)}`));
-        if (wholesalePrice != null) {
-          prices.append(element("span", "", `Wholesale ${money(wholesalePrice)} · min ${minQty}`));
-        }
+      prices.append(element("strong", "", money(retailPrice)));
+      if (wholesalePrice != null) {
+        prices.append(element("span", "", `Wholesale ${money(wholesalePrice)} · min order ${minQty}`));
       }
       body.append(prices);
       body.append(element("p", "buyer-stock", `${stock} ${product.unit || "items"} available`));
@@ -345,13 +362,25 @@ function renderBuyerDashboard() {
       card.append(image, body);
       productsGrid.append(card);
     });
+    updateResultLabel();
   }
+
+  clearButton.addEventListener("click", () => {
+    searchTerm = "";
+    selectedCategory = "All";
+    selectedOrigin = "All";
+    headerSearchInput.value = "";
+    headerLocationSelect.value = "All";
+    document.querySelectorAll(".header-category-links [data-category]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.category === "All");
+    });
+    renderCatalog();
+  });
 
   window.addEventListener("bayul-category-change", (event) => {
     selectedCategory = event.detail.category;
     renderCatalog();
   });
-  window.addEventListener("bayul-pricing-change", () => renderCatalog());
   window.addEventListener("bayul-search-change", (event) => {
     searchTerm = event.detail.search;
     renderCatalog();
@@ -1079,24 +1108,17 @@ headerSearchForm.addEventListener("submit", (event) => {
   window.dispatchEvent(new CustomEvent("bayul-search-change", { detail: { search: headerSearchInput.value } }));
   document.querySelector(".buyer-product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
+let searchDebounceTimer;
 headerSearchInput.addEventListener("input", () => {
-  window.dispatchEvent(new CustomEvent("bayul-search-change", { detail: { search: headerSearchInput.value } }));
-});
-headerCategorySelect.addEventListener("change", () => {
-  window.dispatchEvent(new CustomEvent("bayul-category-change", { detail: { category: headerCategorySelect.value } }));
+  window.clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = window.setTimeout(() => {
+    window.dispatchEvent(new CustomEvent("bayul-search-change", { detail: { search: headerSearchInput.value } }));
+  }, 300);
 });
 document.querySelectorAll(".header-category-links [data-category]").forEach((button) => {
   button.addEventListener("click", () => {
-    headerCategorySelect.value = button.dataset.category;
     document.querySelectorAll(".header-category-links [data-category]").forEach((item) => item.classList.toggle("is-active", item === button));
     window.dispatchEvent(new CustomEvent("bayul-category-change", { detail: { category: button.dataset.category } }));
-  });
-});
-document.querySelectorAll(".header-pricing-toggle [data-pricing]").forEach((button) => {
-  button.addEventListener("click", () => {
-    buyerPricingMode = button.dataset.pricing;
-    document.querySelectorAll(".header-pricing-toggle [data-pricing]").forEach((item) => item.classList.toggle("is-active", item === button));
-    window.dispatchEvent(new CustomEvent("bayul-pricing-change"));
   });
 });
 cartCloseButton.addEventListener("click", closeCart);
