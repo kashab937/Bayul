@@ -255,97 +255,20 @@ function renderOrderItem(order, options) {
 }
 
 function renderBuyerDashboard() {
-  workspaceContent.replaceChildren(
-    workspaceHeading("Buyer Shop & My Orders", `Welcome, ${currentProfile?.fullName || "guest"}. Discover verified organic producers across Bhutan.`)
-  );
-
-  const grid = element("div", "buyer-workspace-grid");
-  const productsCard = sectionCard("Popular Products", "Fresh listings from verified Bayul producers.", true);
-  productsCard.classList.add("buyer-products-card");
-
-  const searchBar = element("div", "buyer-search-bar");
-  searchBar.innerHTML = `
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
-    <input id="buyer-product-search" type="search" placeholder="Search for fresh fruits, vegetables..." aria-label="Search products">
-    <button id="buyer-mic-button" type="button" aria-label="Search by voice" title="Search by voice">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
-    </button>
-  `;
-
-  const hero = element("section", "buyer-hero");
-  hero.innerHTML = `
-    <div class="buyer-hero-copy">
-      <span>100% Organic</span>
-      <h2>Farm Fresh<br>Vegetables</h2>
-      <p>Straight from local farms to your home</p>
-      <button type="button">Shop Now <b aria-hidden="true">→</b></button>
-    </div>
-    <div class="buyer-hero-art" aria-hidden="true">
-      <div class="buyer-hero-bag"><span>🥬</span><span>🥕</span><span>🍅</span></div>
-    </div>
-  `;
-  const filterBar = element("div", "buyer-filter-bar");
-  filterBar.innerHTML = `
-    <div class="app-field buyer-origin-filter">
-      <label for="buyer-origin-filter">Dzongkhag</label>
-      <select id="buyer-origin-filter"><option value="All">All Dzongkhags</option>${DZONGKHAGS.map((item) => `<option value="${item}">${item}</option>`).join("")}</select>
-    </div>
-  `;
-  const pills = element("div", "buyer-category-shortcuts");
-  const allPill = element("button", "buyer-category-shortcut is-active");
-  allPill.type = "button";
-  allPill.dataset.category = "All";
-  allPill.innerHTML = `<span>↗</span><b>See All</b>`;
-  pills.append(allPill);
-  BUYER_CATEGORY_SHORTCUTS.forEach(({ label, icon, category }) => {
-    const pill = element("button", "buyer-category-shortcut");
-    pill.type = "button";
-    pill.dataset.category = category;
-    pill.innerHTML = `<span>${icon}</span><b>${label}</b>`;
-    pill.addEventListener("click", () => {
-      selectedCategory = category;
-      pills.querySelectorAll(".buyer-category-shortcut").forEach((item) => item.classList.remove("is-active"));
-      pill.classList.add("is-active");
-      renderCatalog();
-    });
-    pills.append(pill);
-  });
-  allPill.addEventListener("click", () => {
-    selectedCategory = "All";
-    pills.querySelectorAll(".buyer-category-shortcut").forEach((item) => item.classList.remove("is-active"));
-    allPill.classList.add("is-active");
-    renderCatalog();
-  });
   const productsGrid = element("div", "buyer-product-grid");
-  hero.querySelector("button").addEventListener("click", () => {
-    productsGrid.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  productsCard.append(searchBar, hero, pills, filterBar, productsGrid);
-
-  const ordersCard = sectionCard("My Orders", "Track fulfillment and delivery progress.");
-  ordersCard.classList.add("buyer-orders-card");
-  const ordersList = element("div", "buyer-orders-list");
-  ordersCard.append(ordersList);
-  grid.append(productsCard, ordersCard);
-  workspaceContent.append(grid);
+  workspaceContent.replaceChildren(productsGrid);
 
   let catalogProducts = [];
   let selectedCategory = "All";
+  let selectedOrigin = "All";
+  let searchTerm = "";
   const sellerProfiles = new Map();
   async function renderCatalog() {
-    const search = searchBar.querySelector("#buyer-product-search").value.trim().toLowerCase();
-    const origin = filterBar.querySelector("#buyer-origin-filter").value;
     const category = selectedCategory;
-    const categoryAliases = {
-      Fruits: ["Fruits", "Dried Fruits & Nuts"],
-      Vegetables: ["Vegetables"],
-      Dairy: ["Dairy", "Dairy & Cheese"],
-      Pantry: ["Pantry", "Cordyceps & Herbs", "Organic Honey", "Red Rice & Grains", "Spices & Tea", "Natural Oils"],
-      Snacks: ["Snacks", "Dried Fruits & Nuts"]
-    };
+    const search = searchTerm.trim().toLowerCase();
     const filtered = catalogProducts.filter((product) => {
-      if (category !== "All" && !(categoryAliases[category] || [category]).includes(product.category)) return false;
-      if (origin !== "All" && product.originDzongkhag !== origin) return false;
+      if (category !== "All" && product.category !== category) return false;
+      if (selectedOrigin !== "All" && product.originDzongkhag !== selectedOrigin) return false;
       const haystack = `${product.name || ""} ${product.description || ""} ${product.category || ""}`.toLowerCase();
       return !search || haystack.includes(search);
     });
@@ -424,46 +347,17 @@ function renderBuyerDashboard() {
     });
   }
 
-  searchBar.querySelector("#buyer-product-search").addEventListener("input", (event) => {
-    headerSearchInput.value = event.target.value;
-    renderCatalog();
-  });
-  searchBar.querySelector("#buyer-mic-button").addEventListener("click", () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setMessage(workspaceMessage, "Voice search is not supported by this browser.", "error");
-      return;
-    }
-    const recognition = new SpeechRecognition();
-    recognition.lang = "en-US";
-    recognition.interimResults = false;
-    recognition.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript || "";
-      const input = searchBar.querySelector("#buyer-product-search");
-      input.value = transcript;
-      renderCatalog();
-    };
-    recognition.onerror = () => setMessage(workspaceMessage, "Voice search could not start. Please try again.", "error");
-    recognition.start();
-  });
-  filterBar.querySelector("#buyer-origin-filter").addEventListener("change", (event) => {
-    headerLocationSelect.value = event.target.value;
-    renderCatalog();
-  });
   window.addEventListener("bayul-category-change", (event) => {
     selectedCategory = event.detail.category;
-    pills.querySelectorAll(".buyer-category-shortcut").forEach((item) => {
-      item.classList.toggle("is-active", item.dataset.category === selectedCategory);
-    });
     renderCatalog();
   });
   window.addEventListener("bayul-pricing-change", () => renderCatalog());
   window.addEventListener("bayul-search-change", (event) => {
-    searchBar.querySelector("#buyer-product-search").value = event.detail.search;
+    searchTerm = event.detail.search;
     renderCatalog();
   });
   window.addEventListener("bayul-origin-change", (event) => {
-    filterBar.querySelector("#buyer-origin-filter").value = event.detail.origin;
+    selectedOrigin = event.detail.origin;
     renderCatalog();
   });
 
@@ -489,19 +383,6 @@ function renderBuyerDashboard() {
     }
   });
 
-  if (currentUser) {
-    watch(query(collection(db, "orders"), where("buyerId", "==", currentUser.uid)), (orders) => {
-      orders.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-      if (!orders.length) {
-        emptyMessage(ordersList, "You have not placed any orders yet.");
-        return;
-      }
-      ordersList.replaceChildren();
-      orders.forEach((order) => renderBuyerOrder(order, ordersList));
-    });
-  } else {
-    emptyMessage(ordersList, "Log in to view and track your orders.");
-  }
 }
 
 function effectiveUnitPrice(product, quantity) {
