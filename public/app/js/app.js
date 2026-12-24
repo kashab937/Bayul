@@ -956,6 +956,56 @@ function renderAdminDashboard() {
     workspaceHeading("Admin Dashboard", `Welcome, ${currentProfile.fullName}. Monitor marketplace orders.`)
   );
   const grid = element("div", "workspace-grid");
+  const productsCard = sectionCard("Products", "Add products and manage the live marketplace inventory.", true);
+  productsCard.classList.add("admin-products-card");
+  const productLayout = element("div", "admin-products-layout");
+  const formPanel = element("section", "admin-product-form-panel");
+  formPanel.append(element("h3", "", "Add New Organic Product"));
+  formPanel.append(element("p", "", "Publish directly to the Bayul marketplace."));
+  const productForm = document.createElement("form");
+  productForm.className = "admin-product-form";
+  productForm.innerHTML = `
+    <div class="app-field"><label for="admin-product-name">Product Name</label><input id="admin-product-name" name="name" maxlength="120" required></div>
+    <div class="app-field"><label for="admin-product-category">Category</label><select id="admin-product-category" name="category" required>${PRODUCT_CATEGORIES.map((item) => `<option value="${item}">${item}</option>`).join("")}</select></div>
+    <div class="app-field"><label for="admin-product-origin">Origin Dzongkhag</label><select id="admin-product-origin" name="originDzongkhag" required>${DZONGKHAGS.map((item) => `<option value="${item}">${item}</option>`).join("")}</select></div>
+    <div class="app-field"><label for="admin-product-seller">Seller / Producer</label><select id="admin-product-seller" name="sellerId" required></select></div>
+    <div class="app-field"><label for="admin-product-unit">Unit</label><select id="admin-product-unit" name="unit" required>${["kg", "500g", "250g", "100g", "liter", "jar", "pack"].map((item) => `<option value="${item}">${item}</option>`).join("")}</select></div>
+    <div class="app-field"><label for="admin-product-retail">Price (BTN)</label><input id="admin-product-retail" name="retailPrice" type="number" min="0.01" step="0.01" required></div>
+    <div class="app-field"><label for="admin-product-wholesale">Wholesale Price <small>Optional</small></label><input id="admin-product-wholesale" name="wholesalePrice" type="number" min="0.01" step="0.01"></div>
+    <div class="app-field"><label for="admin-product-min-order">Min Order Qty</label><input id="admin-product-min-order" name="minWholesaleQty" type="number" min="1" step="1" value="1"></div>
+    <div class="app-field"><label for="admin-product-stock">Stock Quantity</label><input id="admin-product-stock" name="stock" type="number" min="0" step="1" required></div>
+    <div class="app-field"><label for="admin-product-tag">Harvest / Organic Tag</label><input id="admin-product-tag" name="harvestTag" maxlength="80" placeholder="e.g. Wild-Harvested"></div>
+    <div class="app-field admin-product-image-field"><label for="admin-product-image-url">Image URL <small>Optional</small></label><input id="admin-product-image-url" name="imageUrl" type="url" placeholder="https://..."></div>
+    <div class="app-field admin-product-image-field"><label for="admin-product-image">Product Image</label><input id="admin-product-image" name="imageFile" type="file" accept="image/*"><div id="admin-product-image-preview" class="admin-product-image-preview" hidden></div></div>
+    <div class="app-field admin-product-description"><label for="admin-product-description">Description</label><textarea id="admin-product-description" name="description" maxlength="1000"></textarea></div>
+    <div class="admin-product-form-actions span-all">
+      <button class="app-button" type="submit">Publish Product to Marketplace</button>
+      <button id="admin-product-cancel-edit" class="app-button app-button--quiet" type="button" hidden>Cancel Edit</button>
+    </div>
+  `;
+  formPanel.append(productForm);
+
+  const inventoryPanel = element("section", "admin-inventory-panel");
+  const inventoryHead = element("div", "admin-inventory-head");
+  inventoryHead.append(element("h3", "", "All Products Inventory"));
+  const activeCount = element("span", "admin-active-count", "0 active listings");
+  inventoryHead.append(activeCount);
+  const inventorySearch = element("input", "admin-inventory-search");
+  inventorySearch.type = "search";
+  inventorySearch.placeholder = "Search products...";
+  inventorySearch.setAttribute("aria-label", "Search products");
+  const tableWrap = element("div", "admin-inventory-table-wrap");
+  const table = document.createElement("table");
+  table.className = "admin-inventory-table";
+  table.innerHTML = `
+    <thead><tr><th>Product</th><th>Origin</th><th>Seller</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody></tbody>
+  `;
+  tableWrap.append(table);
+  inventoryPanel.append(inventoryHead, inventorySearch, tableWrap);
+  productLayout.append(formPanel, inventoryPanel);
+  productsCard.append(productLayout);
+
   const ordersCard = sectionCard("Marketplace orders", "Order totals include the 10% platform commission and 90% seller payout.", true);
   const metrics = element("div", "metric-grid");
   const feeMetric = element("div", "metric");
@@ -973,8 +1023,265 @@ function renderAdminDashboard() {
   metrics.append(feeMetric, payoutMetric, orderMetric);
   const ordersList = element("div", "workspace-list");
   ordersCard.append(metrics, ordersList);
-  grid.append(ordersCard);
+  grid.append(productsCard, ordersCard);
   workspaceContent.append(grid);
+
+  const sellerSelect = productForm.querySelector('[name="sellerId"]');
+  const imageInput = productForm.querySelector('[name="imageFile"]');
+  const imagePreview = productForm.querySelector("#admin-product-image-preview");
+  const cancelEditButton = productForm.querySelector("#admin-product-cancel-edit");
+  const submitButton = productForm.querySelector("button[type='submit']");
+  let compressedImageUrl = "";
+  let editingProductId = null;
+  let existingImageUrl = "";
+  let editingProductAvailable = true;
+  let allProducts = [];
+  let sellerProfiles = [];
+
+  function setSellerOptions(profiles = []) {
+    sellerProfiles = profiles;
+    const currentValue = sellerSelect.value || currentUser.uid;
+    const options = [{
+      id: currentUser.uid,
+      name: currentProfile.fullName || "Bayul Admin"
+    }, ...profiles.map((profile) => ({
+      id: profile.id,
+      name: profile.businessName || profile.fullName || "Bayul Seller"
+    }))];
+    sellerSelect.replaceChildren();
+    options.forEach((seller) => {
+      const option = document.createElement("option");
+      option.value = seller.id;
+      option.textContent = seller.name;
+      option.dataset.name = seller.name;
+      sellerSelect.append(option);
+    });
+    sellerSelect.value = options.some((seller) => seller.id === currentValue) ? currentValue : currentUser.uid;
+  }
+
+  function resetProductForm() {
+    editingProductId = null;
+    existingImageUrl = "";
+    editingProductAvailable = true;
+    compressedImageUrl = "";
+    productForm.reset();
+    setSellerOptions(sellerProfiles);
+    submitButton.textContent = "Publish Product to Marketplace";
+    cancelEditButton.hidden = true;
+    imagePreview.hidden = true;
+    imagePreview.replaceChildren();
+  }
+
+  function populateEditForm(product) {
+    editingProductId = product.id;
+    existingImageUrl = product.imageUrl || "";
+    editingProductAvailable = product.isAvailable !== false && product.status !== "hidden";
+    productForm.elements.name.value = product.name || "";
+    productForm.elements.category.value = product.category || PRODUCT_CATEGORIES[0];
+    productForm.elements.originDzongkhag.value = product.originDzongkhag || DZONGKHAGS[0];
+    const sellerId = product.sellerId || currentUser.uid;
+    const sellerOptionExists = [...sellerSelect.options].some((option) => option.value === sellerId);
+    if (!sellerOptionExists) {
+      const option = document.createElement("option");
+      option.value = sellerId;
+      option.textContent = product.sellerName || "Bayul Producer";
+      option.dataset.name = product.sellerName || "Bayul Producer";
+      sellerSelect.append(option);
+    }
+    productForm.elements.sellerId.value = sellerId;
+    productForm.elements.unit.value = product.unit || "kg";
+    productForm.elements.retailPrice.value = product.retailPrice ?? product.price ?? "";
+    productForm.elements.wholesalePrice.value = product.wholesalePrice ?? "";
+    productForm.elements.minWholesaleQty.value = product.minWholesaleQty ?? product.minOrderQty ?? 1;
+    productForm.elements.stock.value = product.stockQty ?? product.stock ?? 0;
+    productForm.elements.harvestTag.value = product.harvestTag || "";
+    productForm.elements.imageUrl.value = product.imageUrl || "";
+    productForm.elements.description.value = product.description || "";
+    submitButton.textContent = "Update Product";
+    cancelEditButton.hidden = false;
+    if (product.imageUrl) {
+      const preview = document.createElement("img");
+      preview.src = product.imageUrl;
+      preview.alt = product.name || "Product preview";
+      imagePreview.replaceChildren(preview);
+      imagePreview.hidden = false;
+    }
+    formPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  imageInput.addEventListener("change", async () => {
+    const file = imageInput.files?.[0];
+    if (!file) {
+      compressedImageUrl = "";
+      imagePreview.hidden = true;
+      return;
+    }
+    try {
+      compressedImageUrl = await compressImageFile(file);
+      const preview = document.createElement("img");
+      preview.src = compressedImageUrl;
+      preview.alt = "Product preview";
+      imagePreview.replaceChildren(preview);
+      imagePreview.hidden = false;
+    } catch (error) {
+      console.error("Could not prepare the product image.", error);
+      setMessage(workspaceMessage, "The selected image could not be processed.", "error");
+      compressedImageUrl = "";
+    }
+  });
+
+  cancelEditButton.addEventListener("click", resetProductForm);
+  productForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const values = new FormData(productForm);
+    const retailPrice = Math.round(Number(values.get("retailPrice")) * 100) / 100;
+    const wholesaleRaw = String(values.get("wholesalePrice")).trim();
+    const wholesalePrice = wholesaleRaw ? Math.round(Number(wholesaleRaw) * 100) / 100 : null;
+    const stock = Number(values.get("stock"));
+    const sellerId = String(values.get("sellerId"));
+    const sellerName = sellerSelect.selectedOptions[0]?.dataset.name || "Bayul Producer";
+    const productData = {
+      sellerId,
+      sellerName,
+      name: String(values.get("name")).trim(),
+      category: String(values.get("category")),
+      originDzongkhag: String(values.get("originDzongkhag")),
+      unit: String(values.get("unit")),
+      retailPrice,
+      wholesalePrice,
+      minWholesaleQty: Number(values.get("minWholesaleQty")) || 1,
+      stock,
+      stockQty: stock,
+      harvestTag: String(values.get("harvestTag")).trim(),
+      imageUrl: compressedImageUrl || String(values.get("imageUrl")).trim() || existingImageUrl,
+      description: String(values.get("description")).trim(),
+      isAvailable: editingProductId ? editingProductAvailable : true,
+      status: editingProductId && !editingProductAvailable ? "hidden" : "active",
+      price: retailPrice,
+      updatedAt: serverTimestamp()
+    };
+    setFormBusy(productForm, true);
+    try {
+      if (editingProductId) {
+        await updateDoc(doc(db, "products", editingProductId), productData);
+        setMessage(workspaceMessage, "Product updated.", "info");
+      } else {
+        await addDoc(collection(db, "products"), {
+          ...productData,
+          createdAt: serverTimestamp()
+        });
+        setMessage(workspaceMessage, "Product published to the marketplace.", "info");
+      }
+      resetProductForm();
+    } catch (error) {
+      console.error("Could not save the admin product.", error);
+      setMessage(workspaceMessage, firebaseMessage(error), "error");
+    } finally {
+      setFormBusy(productForm, false);
+    }
+  });
+
+  const tableBody = table.querySelector("tbody");
+  function renderInventory() {
+    const search = inventorySearch.value.trim().toLowerCase();
+    const filtered = allProducts.filter((product) => {
+      if (!search) return true;
+      return `${product.name || ""} ${product.category || ""} ${product.originDzongkhag || ""} ${product.sellerName || ""}`.toLowerCase().includes(search);
+    });
+    activeCount.textContent = `${allProducts.filter((product) =>
+      product.isAvailable !== false && product.status !== "hidden").length} active listings`;
+    tableBody.replaceChildren();
+    if (!filtered.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 7;
+      cell.className = "admin-inventory-empty";
+      cell.textContent = allProducts.length ? "No products match your search." : "No products have been added yet.";
+      row.append(cell);
+      tableBody.append(row);
+      return;
+    }
+    filtered.forEach((product) => {
+      const available = product.isAvailable !== false && product.status !== "hidden";
+      const row = document.createElement("tr");
+      const productCell = document.createElement("td");
+      productCell.className = "admin-inventory-product";
+      const thumb = element("div", "admin-inventory-thumb");
+      if (product.imageUrl) {
+        const image = document.createElement("img");
+        image.src = product.imageUrl;
+        image.alt = product.name || "Product";
+        thumb.append(image);
+      } else {
+        thumb.append(element("span", "", "Bayul"));
+      }
+      const productCopy = element("div");
+      productCopy.append(element("strong", "", product.name || "Untitled product"));
+      productCopy.append(element("small", "", product.category || "Organic product"));
+      productCell.append(thumb, productCopy);
+      const originCell = document.createElement("td");
+      originCell.textContent = product.originDzongkhag || "Bhutan";
+      const sellerCell = document.createElement("td");
+      sellerCell.textContent = product.sellerName || "Bayul Producer";
+      const priceCell = document.createElement("td");
+      priceCell.textContent = money(product.retailPrice ?? product.price);
+      const stockCell = document.createElement("td");
+      stockCell.textContent = `${product.stockQty ?? product.stock ?? 0} ${product.unit || ""}`.trim();
+      const statusCell = document.createElement("td");
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.checked = available;
+      toggle.className = "admin-inventory-toggle";
+      toggle.setAttribute("aria-label", `${available ? "Hide" : "Show"} ${product.name || "product"}`);
+      toggle.addEventListener("change", async () => {
+        toggle.disabled = true;
+        try {
+          await updateDoc(doc(db, "products", product.id), {
+            isAvailable: toggle.checked,
+            status: toggle.checked ? "active" : "hidden",
+            updatedAt: serverTimestamp()
+          });
+          setMessage(workspaceMessage, toggle.checked ? "Product is available." : "Product is hidden.", "info");
+        } catch (error) {
+          console.error("Could not update product availability.", error);
+          setMessage(workspaceMessage, firebaseMessage(error), "error");
+          toggle.checked = available;
+        } finally {
+          toggle.disabled = false;
+        }
+      });
+      statusCell.append(toggle, element("span", "admin-inventory-status", available ? "Active" : "Hidden"));
+      const actionsCell = document.createElement("td");
+      actionsCell.className = "admin-inventory-actions";
+      const edit = element("button", "admin-inventory-action", "Edit");
+      edit.type = "button";
+      edit.addEventListener("click", () => populateEditForm(product));
+      const remove = element("button", "admin-inventory-action admin-inventory-delete", "Delete");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        remove.disabled = true;
+        try {
+          await deleteDoc(doc(db, "products", product.id));
+          setMessage(workspaceMessage, "Product deleted.", "info");
+        } catch (error) {
+          console.error("Could not delete the product.", error);
+          setMessage(workspaceMessage, firebaseMessage(error), "error");
+          remove.disabled = false;
+        }
+      });
+      actionsCell.append(edit, remove);
+      row.append(productCell, originCell, sellerCell, priceCell, stockCell, statusCell, actionsCell);
+      tableBody.append(row);
+    });
+  }
+
+  inventorySearch.addEventListener("input", renderInventory);
+  setSellerOptions();
+  watch(collection(db, "seller_profiles"), (profiles) => setSellerOptions(profiles));
+  watch(collection(db, "products"), (products) => {
+    allProducts = products.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    renderInventory();
+  });
 
   watch(collection(db, "orders"), (orders) => {
     orders.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
