@@ -41,6 +41,11 @@ const ui = {
   imagePreviewWrap: document.querySelector("#product-image-preview"),
   imagePreview: document.querySelector("#product-preview-image"),
   productList: document.querySelector("#product-list"),
+  inventorySearch: document.querySelector("#admin-inventory-search"),
+  activeCount: document.querySelector("#admin-active-count"),
+  productFormTitle: document.querySelector("#admin-product-form-title"),
+  saveProductButton: document.querySelector("#save-product-button"),
+  cancelProductEdit: document.querySelector("#cancel-product-edit"),
   sellerList: document.querySelector("#seller-list"),
   orderList: document.querySelector("#order-list")
 };
@@ -52,6 +57,8 @@ let compressedPhoto = "";
 let allOrders = [];
 let allProducts = [];
 let sellerProfiles = [];
+let editingProductId = null;
+let editingProductAvailable = true;
 const subscriptions = [];
 
 function setMessage(element, message, kind) {
@@ -230,13 +237,34 @@ function renderSellerOptions() {
 
 function renderProducts() {
   ui.productList.replaceChildren();
+  const search = ui.inventorySearch.value.trim().toLowerCase();
+  const filtered = allProducts.filter((product) => {
+    if (!search) return true;
+    return `${product.name || ""} ${product.category || ""} ${product.originDzongkhag || ""} ${product.sellerName || ""}`.toLowerCase().includes(search);
+  });
+  const activeProducts = allProducts.filter((product) =>
+    product.isAvailable === true || (product.isAvailable === undefined && product.status === "active"));
+  ui.activeCount.textContent = `${activeProducts.length} active listing${activeProducts.length === 1 ? "" : "s"}`;
   if (!allProducts.length) {
-    ui.productList.append(createElement("div", "admin-empty", "No products have been added."));
+    const row = document.createElement("tr");
+    const cell = createElement("td", "admin-empty", "No products have been added.");
+    cell.colSpan = 7;
+    row.append(cell);
+    ui.productList.append(row);
     return;
   }
-  allProducts.forEach((product) => {
-    const row = createElement("article", "admin-product-row");
-    const thumb = createElement("div", "admin-product-thumb");
+  if (!filtered.length) {
+    const row = document.createElement("tr");
+    const cell = createElement("td", "admin-empty", "No products match your search.");
+    cell.colSpan = 7;
+    row.append(cell);
+    ui.productList.append(row);
+    return;
+  }
+  filtered.forEach((product) => {
+    const row = document.createElement("tr");
+    const productCell = createElement("td", "admin-inventory-product");
+    const thumb = createElement("div", "admin-inventory-thumb");
     if (product.imageUrl) {
       const image = document.createElement("img");
       image.src = product.imageUrl;
@@ -246,17 +274,21 @@ function renderProducts() {
       thumb.textContent = "No photo";
     }
     const copy = document.createElement("div");
-    copy.className = "admin-product-copy";
     copy.append(
-      createElement("h3", "", product.name || "Untitled product"),
-      createElement("p", "", `${product.originDzongkhag || "Origin unavailable"} · ${product.category || "Category unavailable"}`),
-      createElement("p", "", `Retail ${formatMoney(product.retailPrice)} · Wholesale ${product.wholesalePrice != null ? formatMoney(product.wholesalePrice) : "Not set"} · Stock ${product.stockQty ?? product.stock ?? 0}`)
+      createElement("strong", "", product.name || "Untitled product"),
+      createElement("small", "", product.category || "Organic product")
     );
-    const actions = createElement("div", "admin-product-actions");
+    productCell.append(thumb, copy);
+    const originCell = createElement("td", "", product.originDzongkhag || "Bhutan");
+    const sellerCell = createElement("td", "", product.sellerName || "Bayul Producer");
+    const priceCell = createElement("td", "", formatMoney(product.retailPrice ?? product.price));
+    const stockCell = createElement("td", "", `${product.stockQty ?? product.stock ?? 0} ${product.unit || ""}`.trim());
+    const statusCell = document.createElement("td");
     const toggleLabel = createElement("label", "admin-toggle");
     const toggle = document.createElement("input");
     toggle.type = "checkbox";
-    toggle.checked = product.isAvailable === true;
+    const available = product.isAvailable === true || (product.isAvailable === undefined && product.status === "active");
+    toggle.checked = available;
     toggle.addEventListener("change", async () => {
       toggle.disabled = true;
       try {
@@ -272,7 +304,12 @@ function renderProducts() {
         toggle.disabled = false;
       }
     });
-    toggleLabel.append(toggle, createElement("span", "", product.isAvailable === true ? "Active" : "Hidden"));
+    toggleLabel.append(toggle, createElement("span", "", available ? "Active" : "Hidden"));
+    statusCell.append(toggleLabel);
+    const actions = createElement("td", "admin-inventory-actions");
+    const editButton = createElement("button", "admin-inventory-action", "Edit");
+    editButton.type = "button";
+    editButton.addEventListener("click", () => populateProductForm(product));
     const deleteButton = createElement("button", "admin-danger", "Delete");
     deleteButton.type = "button";
     deleteButton.addEventListener("click", async () => {
@@ -286,10 +323,52 @@ function renderProducts() {
         deleteButton.disabled = false;
       }
     });
-    actions.append(toggleLabel, deleteButton);
-    row.append(thumb, copy, actions);
+    actions.append(editButton, deleteButton);
+    row.append(productCell, originCell, sellerCell, priceCell, stockCell, statusCell, actions);
     ui.productList.append(row);
   });
+}
+
+function resetProductForm() {
+  editingProductId = null;
+  editingProductAvailable = true;
+  ui.productForm.reset();
+  compressedPhoto = "";
+  showImagePreview("");
+  ui.productFormTitle.textContent = "Add New Organic Product";
+  ui.saveProductButton.textContent = "Publish Product to Marketplace";
+  ui.cancelProductEdit.hidden = true;
+}
+
+function populateProductForm(product) {
+  editingProductId = product.id;
+  editingProductAvailable = product.isAvailable === true ||
+    (product.isAvailable === undefined && product.status === "active");
+  ui.productForm.elements.name.value = product.name || "";
+  const sellerId = product.sellerId || currentUser?.uid || "";
+  const sellerOptionExists = [...ui.sellerSelect.options].some((option) => option.value === sellerId);
+  if (!sellerOptionExists) {
+    const option = createElement("option", "", product.sellerName || "Bayul Producer");
+    option.value = sellerId;
+    ui.sellerSelect.append(option);
+  }
+  ui.productForm.elements.sellerId.value = sellerId;
+  ui.productForm.elements.sellerName.value = product.sellerName || "Bayul Official";
+  ui.productForm.elements.category.value = product.category || "";
+  ui.productForm.elements.originDzongkhag.value = product.originDzongkhag || "";
+  ui.productForm.elements.unit.value = product.unit || "";
+  ui.productForm.elements.retailPrice.value = product.retailPrice ?? product.price ?? "";
+  ui.productForm.elements.wholesalePrice.value = product.wholesalePrice ?? "";
+  ui.productForm.elements.minWholesaleQty.value = product.minWholesaleQty ?? product.minOrderQty ?? 1;
+  ui.productForm.elements.stockQty.value = product.stockQty ?? product.stock ?? 0;
+  ui.productForm.elements.harvestTag.value = product.harvestTag || "";
+  ui.productForm.elements.description.value = product.description || "";
+  ui.productForm.elements.imageUrl.value = product.imageUrl || "";
+  ui.productFormTitle.textContent = "Edit Organic Product";
+  ui.saveProductButton.textContent = "Update Product";
+  ui.cancelProductEdit.hidden = false;
+  showImagePreview(product.imageUrl || "");
+  document.querySelector("#products-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderSellers() {
@@ -426,22 +505,30 @@ async function saveProduct(event) {
     harvestTag: String(values.get("harvestTag")).trim(),
     description: String(values.get("description")).trim(),
     imageUrl: compressedPhoto || String(values.get("imageUrl") || "").trim(),
-    isAvailable: true,
-    status: "active",
+    isAvailable: editingProductId ? editingProductAvailable : true,
+    status: editingProductId && !editingProductAvailable ? "hidden" : "active",
     price: retailPrice,
     stock: stockQty,
     addedBy: "admin",
-    createdAt: serverTimestamp()
+    wholesalePrice: wholesaleValue ? Number(wholesaleValue) : null
   };
-  if (wholesaleValue) payload.wholesalePrice = Number(wholesaleValue);
 
   setBusy(ui.productForm, true);
   try {
-    await addDoc(collection(db, "products"), payload);
-    ui.productForm.reset();
-    compressedPhoto = "";
-    showImagePreview("");
-    setMessage(ui.adminStatus, "Product added successfully.", "info");
+    if (editingProductId) {
+      await updateDoc(doc(db, "products", editingProductId), {
+        ...payload,
+        updatedAt: serverTimestamp()
+      });
+      setMessage(ui.adminStatus, "Product updated successfully.", "info");
+    } else {
+      await addDoc(collection(db, "products"), {
+        ...payload,
+        createdAt: serverTimestamp()
+      });
+      setMessage(ui.adminStatus, "Product added successfully.", "info");
+    }
+    resetProductForm();
   } catch (error) {
     console.error("Could not add the product.", error);
     setMessage(ui.adminStatus, firebaseMessage(error), "error");
@@ -522,6 +609,8 @@ ui.sellerSelect.addEventListener("change", () => {
 });
 
 ui.productForm.addEventListener("submit", saveProduct);
+ui.cancelProductEdit.addEventListener("click", resetProductForm);
+ui.inventorySearch.addEventListener("input", renderProducts);
 
 onAuthStateChanged(auth, async (user) => {
   const requestId = ++authRequest;

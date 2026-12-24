@@ -38,13 +38,32 @@
     .admin-list-item h3 { margin: 0 0 4px; color: #38251d; font-size: 14px; }
     .admin-list-item p { margin: 0; color: #75645c; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
     .admin-list-item .admin-meta { flex: 0 0 auto; color: #75645c; font-size: 11px; text-align: right; }
-    .admin-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+    .admin-products-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 18px; }
+    .admin-product-form-panel,
+    .admin-inventory-panel { min-width: 0; padding: 18px; border: 1px solid #eee0d7; border-radius: 10px; background: #fff; }
+    .admin-product-form-panel h3,
+    .admin-inventory-panel h3 { margin: 0; color: #38251d; font-size: 17px; }
+    .admin-product-form-panel > p,
+    .admin-inventory-panel > p { margin: 4px 0 14px; color: #75645c; font-size: 12px; }
+    .admin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
     .admin-form-grid .span-two { grid-column: span 2; }
     .admin-form-grid .span-all { grid-column: 1 / -1; }
     .admin-form-grid textarea { min-height: 92px; resize: vertical; }
     .admin-image-preview { width: 112px; height: 112px; overflow: hidden; margin-top: 8px; border: 1px solid #ead7c9; border-radius: 8px; background: #fff8f2; }
     .admin-image-preview img { width: 100%; height: 100%; object-fit: cover; }
-    .admin-product-list { display: grid; gap: 10px; margin-top: 14px; }
+    .admin-inventory-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .admin-active-count { color: #75645c; font-size: 11px; white-space: nowrap; }
+    .admin-inventory-search { width: 100%; min-height: 38px; margin-bottom: 12px; padding: 8px 10px; border: 1px solid #e8d4c7; border-radius: 6px; background: #fff; color: #38251d; font: inherit; font-size: 12px; }
+    .admin-product-list { margin-top: 14px; }
+    .admin-inventory-product { display: flex; min-width: 190px; align-items: center; gap: 9px; }
+    .admin-inventory-product strong,
+    .admin-inventory-product small { display: block; }
+    .admin-inventory-product strong { font-size: 12px; }
+    .admin-inventory-product small { margin-top: 3px; color: #75645c; font-size: 10px; }
+    .admin-inventory-thumb { width: 48px; height: 48px; flex: 0 0 auto; overflow: hidden; border-radius: 7px; background: #f8eee6; }
+    .admin-inventory-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .admin-inventory-actions { display: flex; align-items: center; gap: 5px; }
+    .admin-inventory-action { min-height: 30px; padding: 0 8px; border: 1px solid #e8d4c7; border-radius: 5px; background: #fff; color: #8f2806; cursor: pointer; font: inherit; font-size: 10px; font-weight: 800; }
     .admin-product-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px; border: 1px solid #eee0d7; border-radius: 8px; background: #fff; }
     .admin-product-thumb { display: grid; width: 76px; height: 76px; overflow: hidden; place-items: center; border-radius: 7px; background: #f8eee6; color: #9b7d6f; font-size: 10px; }
     .admin-product-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -64,6 +83,7 @@
     @media (max-width: 900px) {
       .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .admin-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .admin-products-layout { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
       .admin-header { align-items: flex-start; flex-direction: column; }
@@ -141,9 +161,10 @@
     </section>
 
     <section id="products-panel" class="admin-panel-section" role="tabpanel" hidden>
-      <article class="admin-card">
-        <h2>Add Product</h2>
-        <p>Add an official Bayul product or assign it to a producer account.</p>
+      <div class="admin-products-layout">
+      <article class="admin-product-form-panel">
+        <h3 id="admin-product-form-title">Add New Organic Product</h3>
+        <p>Publish directly to the Bayul marketplace.</p>
         <form id="product-form" class="admin-form-grid">
           <div class="app-field span-two">
             <label for="product-name">Product Name</label>
@@ -226,15 +247,25 @@
             <input id="product-image-url" name="imageUrl" type="url" placeholder="https://...">
           </div>
           <div class="span-all">
-            <button class="app-button" type="submit">Save Product</button>
+            <button id="save-product-button" class="app-button" type="submit">Publish Product to Marketplace</button>
+            <button id="cancel-product-edit" class="app-button app-button--quiet" type="button" hidden>Cancel Edit</button>
           </div>
         </form>
       </article>
-      <article class="admin-card">
-        <h2>All Products</h2>
-        <p>Toggle product availability or remove a listing.</p>
-        <div id="product-list" class="admin-product-list"><div class="admin-empty">Loading products...</div></div>
+      <article class="admin-inventory-panel">
+        <div class="admin-inventory-head">
+          <div><h3>All Products Inventory</h3><p>Live marketplace listings from Firestore.</p></div>
+          <span id="admin-active-count" class="admin-active-count">0 active listings</span>
+        </div>
+        <input id="admin-inventory-search" class="admin-inventory-search" type="search" placeholder="Search products..." aria-label="Search products">
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Product</th><th>Origin</th><th>Seller</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="product-list"><tr><td colspan="7" class="admin-empty">Loading products...</td></tr></tbody>
+          </table>
+        </div>
       </article>
+      </div>
     </section>
 
     <section id="sellers-panel" class="admin-panel-section" role="tabpanel" hidden>
