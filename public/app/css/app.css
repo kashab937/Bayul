@@ -1058,8 +1058,8 @@
   .buyer-cart-item { grid-template-columns: 64px minmax(0, 1fr); }
   .buyer-cart-thumb { width: 64px; height: 64px; }
   .buyer-cart-line-total { grid-column: 2; }
-  .app-main { padding-bottom: 92px; }
-  .mobile-bottom-nav {
+  .is-installed-app .app-main { padding-bottom: 92px; }
+  .is-installed-app .mobile-bottom-nav {
     position: fixed;
     right: 0;
     bottom: 0;
@@ -1072,7 +1072,7 @@
     background: rgba(255, 254, 250, .97);
     box-shadow: 0 -5px 20px rgba(56, 37, 29, .08);
   }
-  .mobile-bottom-nav__item {
+  .is-installed-app .mobile-bottom-nav__item {
     position: relative;
     display: grid;
     justify-items: center;
@@ -1086,7 +1086,7 @@
     font-size: 10px;
     font-weight: 750;
   }
-  .mobile-bottom-nav__item svg {
+  .is-installed-app .mobile-bottom-nav__item svg {
     width: 23px;
     height: 23px;
     fill: none;
@@ -1095,8 +1095,8 @@
     stroke-linejoin: round;
     stroke-width: 1.8;
   }
-  .mobile-bottom-nav__item.is-active { color: #b83408; }
-  .mobile-bottom-nav__item b {
+  .is-installed-app .mobile-bottom-nav__item.is-active { color: #b83408; }
+  .is-installed-app .mobile-bottom-nav__item b {
     position: absolute;
     top: 1px;
     left: calc(50% + 8px);

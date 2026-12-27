@@ -13,9 +13,13 @@ if (installed) {
   if (siteFooter) siteFooter.remove();
 }
 
-if ("serviceWorker" in navigator) {
+const serviceWorkerUrl = document.currentScript
+  ? new URL("../service-worker.js", document.currentScript.src)
+  : null;
+
+if ("serviceWorker" in navigator && serviceWorkerUrl) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+    navigator.serviceWorker.register(serviceWorkerUrl).catch((error) => {
       console.error("Could not register the Bayul service worker.", error);
     });
   });
