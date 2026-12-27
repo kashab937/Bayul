@@ -34,6 +34,9 @@ const ui = {
   recentOrders: document.querySelector("#recent-orders"),
   recentSellers: document.querySelector("#recent-sellers"),
   productForm: document.querySelector("#product-form"),
+  categorySelect: document.querySelector("#product-category"),
+  otherCategoryField: document.querySelector("#other-category-field"),
+  otherCategoryInput: document.querySelector("#other-category-name"),
   sellerSelect: document.querySelector("#seller-select"),
   sellerName: document.querySelector("#seller-name"),
   productPhoto: document.querySelector("#product-photo"),
@@ -333,6 +336,7 @@ function resetProductForm() {
   editingProductId = null;
   editingProductAvailable = true;
   ui.productForm.reset();
+  syncOtherCategoryField();
   compressedPhoto = "";
   showImagePreview("");
   ui.productFormTitle.textContent = "Add New Organic Product";
@@ -354,7 +358,12 @@ function populateProductForm(product) {
   }
   ui.productForm.elements.sellerId.value = sellerId;
   ui.productForm.elements.sellerName.value = product.sellerName || "Bayul Official";
-  ui.productForm.elements.category.value = product.category || "";
+  const category = product.category || "";
+  const categoryOptionExists = [...ui.categorySelect.options]
+    .some((option) => option.value === category);
+  ui.categorySelect.value = categoryOptionExists ? category : category ? "Other" : "";
+  ui.otherCategoryInput.value = categoryOptionExists ? "" : category;
+  syncOtherCategoryField();
   ui.productForm.elements.originDzongkhag.value = product.originDzongkhag || "";
   ui.productForm.elements.unit.value = product.unit || "";
   ui.productForm.elements.retailPrice.value = product.retailPrice ?? product.price ?? "";
@@ -369,6 +378,13 @@ function populateProductForm(product) {
   ui.cancelProductEdit.hidden = false;
   showImagePreview(product.imageUrl || "");
   document.querySelector("#products-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function syncOtherCategoryField() {
+  const isOther = ui.categorySelect.value === "Other";
+  ui.otherCategoryField.hidden = !isOther;
+  ui.otherCategoryInput.required = isOther;
+  if (!isOther) ui.otherCategoryInput.value = "";
 }
 
 function renderSellers() {
@@ -492,11 +508,15 @@ async function saveProduct(event) {
   const stockQty = Number(values.get("stockQty"));
   const wholesaleValue = String(values.get("wholesalePrice") || "").trim();
   const minWholesaleQty = Number(values.get("minWholesaleQty"));
+  const selectedCategory = String(values.get("category"));
+  const category = selectedCategory === "Other"
+    ? String(values.get("otherCategory")).trim()
+    : selectedCategory;
   const payload = {
     name: String(values.get("name")).trim(),
     sellerId,
     sellerName,
-    category: String(values.get("category")),
+    category,
     originDzongkhag: String(values.get("originDzongkhag")),
     unit: String(values.get("unit")),
     retailPrice,
@@ -608,6 +628,7 @@ ui.sellerSelect.addEventListener("change", () => {
   ui.sellerName.value = selected?.textContent || "Bayul Official";
 });
 
+ui.categorySelect.addEventListener("change", syncOtherCategoryField);
 ui.productForm.addEventListener("submit", saveProduct);
 ui.cancelProductEdit.addEventListener("click", resetProductForm);
 ui.inventorySearch.addEventListener("input", renderProducts);
