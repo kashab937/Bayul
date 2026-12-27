@@ -43,6 +43,12 @@ const ui = {
   productImageUrl: document.querySelector("#product-image-url"),
   imagePreviewWrap: document.querySelector("#product-image-preview"),
   imagePreview: document.querySelector("#product-preview-image"),
+  imageCropper: document.querySelector("#product-image-cropper"),
+  cropperCanvas: document.querySelector("#image-cropper-canvas"),
+  cropperZoom: document.querySelector("#image-cropper-zoom"),
+  cropperClose: document.querySelector("#image-cropper-close"),
+  cropperCancel: document.querySelector("#image-cropper-cancel"),
+  cropperApply: document.querySelector("#image-cropper-apply"),
   productList: document.querySelector("#product-list"),
   inventorySearch: document.querySelector("#admin-inventory-search"),
   activeCount: document.querySelector("#admin-active-count"),
@@ -62,6 +68,16 @@ let allProducts = [];
 let sellerProfiles = [];
 let editingProductId = null;
 let editingProductAvailable = true;
+const cropState = {
+  image: null,
+  zoom: 1,
+  x: 0,
+  y: 0,
+  dragging: false,
+  pointerX: 0,
+  pointerY: 0,
+  previousPhoto: ""
+};
 const subscriptions = [];
 
 function setMessage(element, message, kind) {
@@ -477,26 +493,100 @@ function showImagePreview(source) {
   ui.imagePreviewWrap.hidden = false;
 }
 
-function resizePhoto(file) {
+function getCropDimensions() {
+  const canvas = ui.cropperCanvas;
+  const scale = Math.max(
+    canvas.width / cropState.image.naturalWidth,
+    canvas.height / cropState.image.naturalHeight
+  ) * cropState.zoom;
+  return {
+    width: cropState.image.naturalWidth * scale,
+    height: cropState.image.naturalHeight * scale
+  };
+}
+
+function clampCropPosition() {
+  const canvas = ui.cropperCanvas;
+  const dimensions = getCropDimensions();
+  cropState.x = Math.min(0, Math.max(canvas.width - dimensions.width, cropState.x));
+  cropState.y = Math.min(0, Math.max(canvas.height - dimensions.height, cropState.y));
+}
+
+function drawCropper() {
+  if (!cropState.image) return;
+  const canvas = ui.cropperCanvas;
+  const context = canvas.getContext("2d");
+  const dimensions = getCropDimensions();
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(
+    cropState.image,
+    cropState.x,
+    cropState.y,
+    dimensions.width,
+    dimensions.height
+  );
+}
+
+function resetCropPosition() {
+  const canvas = ui.cropperCanvas;
+  const dimensions = getCropDimensions();
+  cropState.x = (canvas.width - dimensions.width) / 2;
+  cropState.y = (canvas.height - dimensions.height) / 2;
+  drawCropper();
+}
+
+function loadImageForCrop(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(reader.error);
     reader.onload = () => {
       const image = new Image();
       image.onerror = () => reject(new Error("The selected image could not be read."));
-      image.onload = () => {
-        const scale = Math.min(1, 800 / image.width);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(image.height * scale);
-        const context = canvas.getContext("2d");
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.7));
-      };
+      image.onload = () => resolve(image);
       image.src = reader.result;
     };
     reader.readAsDataURL(file);
   });
+}
+
+function openImageCropper(image) {
+  cropState.image = image;
+  cropState.zoom = 1;
+  ui.cropperZoom.value = "1";
+  resetCropPosition();
+  ui.imageCropper.showModal();
+}
+
+function closeImageCropper(restorePreviousPhoto) {
+  ui.imageCropper.close();
+  cropState.image = null;
+  cropState.dragging = false;
+  if (restorePreviousPhoto) {
+    compressedPhoto = cropState.previousPhoto;
+    showImagePreview(compressedPhoto || ui.productImageUrl.value.trim());
+  }
+  ui.productPhoto.value = "";
+}
+
+function applyImageCrop() {
+  if (!cropState.image) return;
+  const output = document.createElement("canvas");
+  output.width = 800;
+  output.height = 800;
+  const context = output.getContext("2d");
+  const canvas = ui.cropperCanvas;
+  const scale = output.width / canvas.width;
+  const dimensions = getCropDimensions();
+  context.drawImage(
+    cropState.image,
+    cropState.x * scale,
+    cropState.y * scale,
+    dimensions.width * scale,
+    dimensions.height * scale
+  );
+  compressedPhoto = output.toDataURL("image/jpeg", 0.82);
+  showImagePreview(compressedPhoto);
+  closeImageCropper(false);
 }
 
 async function saveProduct(event) {
@@ -610,13 +700,55 @@ ui.productPhoto.addEventListener("change", async () => {
     return;
   }
   try {
-    compressedPhoto = await resizePhoto(file);
-    showImagePreview(compressedPhoto);
+    cropState.previousPhoto = compressedPhoto;
+    openImageCropper(await loadImageForCrop(file));
   } catch (error) {
-    console.error("Could not resize the product photo.", error);
+    console.error("Could not load the product photo.", error);
     compressedPhoto = "";
     setMessage(ui.adminStatus, "The selected photo could not be processed.", "error");
   }
+});
+
+ui.cropperZoom.addEventListener("input", () => {
+  cropState.zoom = Number(ui.cropperZoom.value);
+  clampCropPosition();
+  drawCropper();
+});
+
+ui.cropperCanvas.addEventListener("pointerdown", (event) => {
+  cropState.dragging = true;
+  cropState.pointerX = event.clientX;
+  cropState.pointerY = event.clientY;
+  ui.cropperCanvas.setPointerCapture(event.pointerId);
+});
+
+ui.cropperCanvas.addEventListener("pointermove", (event) => {
+  if (!cropState.dragging) return;
+  const rect = ui.cropperCanvas.getBoundingClientRect();
+  const scaleX = ui.cropperCanvas.width / rect.width;
+  const scaleY = ui.cropperCanvas.height / rect.height;
+  cropState.x += (event.clientX - cropState.pointerX) * scaleX;
+  cropState.y += (event.clientY - cropState.pointerY) * scaleY;
+  cropState.pointerX = event.clientX;
+  cropState.pointerY = event.clientY;
+  clampCropPosition();
+  drawCropper();
+});
+
+ui.cropperCanvas.addEventListener("pointerup", () => {
+  cropState.dragging = false;
+});
+
+ui.cropperCanvas.addEventListener("pointercancel", () => {
+  cropState.dragging = false;
+});
+
+ui.cropperApply.addEventListener("click", applyImageCrop);
+ui.cropperCancel.addEventListener("click", () => closeImageCropper(true));
+ui.cropperClose.addEventListener("click", () => closeImageCropper(true));
+ui.imageCropper.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeImageCropper(true);
 });
 
 ui.productImageUrl.addEventListener("input", () => {
