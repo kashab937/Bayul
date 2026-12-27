@@ -1700,6 +1700,8 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
+showSignedOut();
+
 onAuthStateChanged(auth, (user) => {
   if (creatingAccount) return;
   if (!user) {
