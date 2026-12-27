@@ -50,6 +50,15 @@ const loginPanel = document.querySelector("#login-panel");
 const signupPanel = document.querySelector("#signup-panel");
 const loginTab = document.querySelector("#login-tab");
 const signupTab = document.querySelector("#signup-tab");
+const mobileBottomNav = document.querySelector("#mobile-bottom-nav");
+const mobileCartCount = document.querySelector("#mobile-cart-count");
+const mobileCategoryDialog = document.querySelector("#mobile-category-dialog");
+const mobileCategoryOptions = document.querySelector("#mobile-category-options");
+const mobileCategoryClose = document.querySelector("#mobile-category-close");
+const mobileAccountDialog = document.querySelector("#mobile-account-dialog");
+const mobileAccountContent = document.querySelector("#mobile-account-content");
+const mobileAccountClose = document.querySelector("#mobile-account-close");
+const mobileAccountLogout = document.querySelector("#mobile-account-logout");
 
 let currentUser = null;
 let currentProfile = null;
@@ -167,6 +176,47 @@ function openProductDetails(product, seller) {
   layout.append(imageWrap, copy);
   productDetailsContent.replaceChildren(layout);
   productDetailsDialog.showModal();
+}
+
+function setMobileTab(tab) {
+  mobileBottomNav.querySelectorAll("[data-mobile-tab]").forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.mobileTab === tab);
+  });
+}
+
+function openMobileCategory() {
+  mobileCategoryOptions.replaceChildren();
+  document.querySelectorAll(".header-category-links [data-category]").forEach((categoryButton) => {
+    const button = element("button", categoryButton.classList.contains("is-active") ? "is-active" : "", categoryButton.textContent);
+    button.type = "button";
+    button.addEventListener("click", () => {
+      window.dispatchEvent(new CustomEvent("bayul-category-change", {
+        detail: { category: categoryButton.dataset.category }
+      }));
+      document.querySelectorAll(".header-category-links [data-category]").forEach((item) => {
+        item.classList.toggle("is-active", item === categoryButton);
+      });
+      mobileCategoryDialog.close();
+    });
+    mobileCategoryOptions.append(button);
+  });
+  mobileCategoryDialog.showModal();
+}
+
+function openMobileAccount() {
+  if (!currentUser) {
+    openAuthModal({ type: "account" });
+    return;
+  }
+  const details = element("div", "mobile-account-details");
+  details.append(
+    element("p", "", `Name: ${currentProfile?.fullName || currentUser.email || "Bayul account"}`),
+    element("p", "", `Email: ${currentProfile?.email || currentUser.email || ""}`),
+    element("p", "", `Account type: ${currentProfile?.role || "buyer"}`),
+    element("p", "", `Location: ${currentProfile?.dzongkhagOrCity || "Not provided"}`)
+  );
+  mobileAccountContent.replaceChildren(details);
+  mobileAccountDialog.showModal();
 }
 
 function setFormBusy(form, busy) {
@@ -523,6 +573,7 @@ function effectiveUnitPrice(product, quantity) {
 function updateBuyerCartCount() {
   const count = [...buyerCart.values()].reduce((sum, item) => sum + item.quantity, 0);
   buyerCartCount.textContent = String(count);
+  mobileCartCount.textContent = String(count);
 }
 
 function openCart() {
@@ -1520,6 +1571,29 @@ document.querySelectorAll(".header-category-links [data-category]").forEach((but
     document.querySelectorAll(".header-category-links [data-category]").forEach((item) => item.classList.toggle("is-active", item === button));
     window.dispatchEvent(new CustomEvent("bayul-category-change", { detail: { category: button.dataset.category } }));
   });
+});
+
+mobileBottomNav.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-mobile-tab]");
+  if (!button) return;
+  const tab = button.dataset.mobileTab;
+  setMobileTab(tab);
+  if (tab === "home") {
+    document.querySelector(".buyer-result-label button")?.click();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (tab === "cart") {
+    openCart();
+  } else if (tab === "account") {
+    openMobileAccount();
+  } else if (tab === "category") {
+    openMobileCategory();
+  }
+});
+mobileCategoryClose.addEventListener("click", () => mobileCategoryDialog.close());
+mobileAccountClose.addEventListener("click", () => mobileAccountDialog.close());
+mobileAccountLogout.addEventListener("click", () => {
+  mobileAccountDialog.close();
+  logoutButton.click();
 });
 cartCloseButton.addEventListener("click", closeCart);
 cartOverlay.addEventListener("click", closeCart);

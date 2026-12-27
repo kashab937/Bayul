@@ -149,6 +149,40 @@
       <div id="workspace-content"></div>
     </section>
   </main>
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button class="mobile-bottom-nav__item is-active" data-mobile-tab="home" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="mobile-bottom-nav__item" data-mobile-tab="cart" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+      <span>Cart</span>
+      <b id="mobile-cart-count">0</b>
+    </button>
+    <button class="mobile-bottom-nav__item" data-mobile-tab="account" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>Account</span>
+    </button>
+    <button class="mobile-bottom-nav__item" data-mobile-tab="category" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Category</span>
+    </button>
+  </nav>
+  <dialog id="mobile-category-dialog" class="mobile-category-dialog" aria-labelledby="mobile-category-title">
+    <div class="mobile-sheet-head">
+      <h2 id="mobile-category-title">Choose Category</h2>
+      <button id="mobile-category-close" type="button" aria-label="Close categories">&times;</button>
+    </div>
+    <div id="mobile-category-options" class="mobile-category-options"></div>
+  </dialog>
+  <dialog id="mobile-account-dialog" class="mobile-account-dialog" aria-labelledby="mobile-account-title">
+    <div class="mobile-sheet-head">
+      <h2 id="mobile-account-title">My Account</h2>
+      <button id="mobile-account-close" type="button" aria-label="Close account">&times;</button>
+    </div>
+    <div id="mobile-account-content"></div>
+    <button id="mobile-account-logout" class="app-button app-button--quiet" type="button">Log Out</button>
+  </dialog>
   <dialog id="product-details-dialog" class="buyer-product-details" aria-labelledby="product-details-title">
     <button id="product-details-close" class="buyer-product-details__close" type="button" aria-label="Close product details">&times;</button>
     <div id="product-details-content"></div>
