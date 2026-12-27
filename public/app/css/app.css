@@ -1049,7 +1049,69 @@
   .admin-product-description,
   .admin-product-form-actions { grid-column: auto; }
   .buyer-filter-bar { flex-wrap: nowrap; }
-  .buyer-product-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .buyer-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .buyer-product-card { border-radius: 8px; }
+  .buyer-product-image { height: 120px; border-radius: 8px 8px 0 0; }
+  .buyer-product-body { padding: 9px; }
+  .buyer-product-badges { gap: 4px; margin-bottom: 6px; }
+  .buyer-origin-badge,
+  .buyer-tag-badge {
+    padding: 3px 5px;
+    font-size: 8px;
+  }
+  .buyer-product-body h3 {
+    overflow: hidden;
+    margin-bottom: 3px;
+    font-size: 13px;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .buyer-seller-name {
+    overflow: hidden;
+    margin-bottom: 7px;
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .buyer-price-block {
+    min-height: 36px;
+    font-size: 11px;
+  }
+  .buyer-price-block span {
+    overflow: hidden;
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .buyer-stock {
+    margin: 5px 0 8px;
+    font-size: 9px;
+  }
+  .buyer-card-actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .buyer-quantity {
+    justify-content: space-between;
+    font-size: 9px;
+  }
+  .buyer-quantity input {
+    width: 48px;
+    min-height: 34px;
+  }
+  .buyer-card-actions .app-button {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 6px;
+    font-size: 11px;
+  }
   .buyer-hero { grid-template-columns: 1fr; }
   .buyer-hero-copy { padding: 24px; }
   .buyer-hero-art { min-height: 190px; padding-top: 0; }
