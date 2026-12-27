@@ -43,6 +43,9 @@ const cartItems = document.querySelector("#cart-items");
 const cartCheckoutForm = document.querySelector("#cart-checkout-form");
 const cartTotal = document.querySelector("#cart-total");
 const placeOrderButton = document.querySelector("#place-order-button");
+const productDetailsDialog = document.querySelector("#product-details-dialog");
+const productDetailsContent = document.querySelector("#product-details-content");
+const productDetailsClose = document.querySelector("#product-details-close");
 const loginPanel = document.querySelector("#login-panel");
 const signupPanel = document.querySelector("#signup-panel");
 const loginTab = document.querySelector("#login-tab");
@@ -62,6 +65,27 @@ function setMessage(element, message, kind) {
   element.hidden = !message;
 }
 
+function addProductToCart(product, requestedQuantity, orderNow = false) {
+  const stock = Number(product.stockQty ?? product.stock ?? 0);
+  const requested = Math.max(1, Math.min(stock, Number(requestedQuantity) || 1));
+  if (!currentUser) {
+    openAuthModal({
+      type: orderNow ? "order" : "add",
+      product,
+      quantity: requested
+    });
+    return;
+  }
+  const existing = buyerCart.get(product.id);
+  const nextQuantity = Math.min(stock, (existing?.quantity || 0) + requested);
+  buyerCart.set(product.id, { product, quantity: nextQuantity });
+  renderCart();
+  openCart();
+  if (orderNow) {
+    requestAnimationFrame(() => cartCheckoutForm.querySelector('[name="recipientPhone"]')?.focus());
+  }
+}
+
 function firebaseMessage(error) {
   const messages = {
     "auth/email-already-in-use": "An account already uses this email. Log in instead.",
@@ -73,6 +97,76 @@ function firebaseMessage(error) {
     "permission-denied": "Firebase denied this action. Check the deployed Firestore rules and your account role."
   };
   return messages[error.code] || `Bayul could not complete that request. ${error.message || "Please try again."}`;
+}
+
+function openProductDetails(product, seller) {
+  const stock = Number(product.stockQty ?? product.stock ?? 0);
+  const retailPrice = Number(product.retailPrice ?? product.price ?? 0);
+  const wholesalePrice = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
+  const minQty = Number(product.minWholesaleQty ?? product.minOrderQty ?? 1);
+  const layout = element("div", "buyer-product-details__layout");
+  const imageWrap = element("div", "buyer-product-details__image");
+  if (product.imageUrl) {
+    const image = document.createElement("img");
+    image.src = product.imageUrl;
+    image.alt = product.name || "Organic product";
+    imageWrap.append(image);
+  } else {
+    imageWrap.append(element("span", "", "Bayul organic"));
+  }
+  const copy = element("div", "buyer-product-details__copy");
+  copy.append(element("div", "buyer-product-badges"));
+  const badges = copy.firstElementChild;
+  badges.append(element("span", "buyer-origin-badge", product.originDzongkhag || "Bhutan"));
+  badges.append(element("span", "buyer-tag-badge", product.harvestTag || "Organic"));
+  const detailsTitle = element("h2", "", product.name || "Untitled product");
+  detailsTitle.id = "product-details-title";
+  copy.append(detailsTitle);
+  copy.append(element("p", "buyer-product-details__seller",
+    `Seller: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
+  const price = element("div", "buyer-product-details__price");
+  price.append(element("strong", "", money(retailPrice)));
+  if (wholesalePrice != null) {
+    price.append(element("span", "", `Wholesale ${money(wholesalePrice)} · minimum order ${minQty}`));
+  }
+  copy.append(price);
+  copy.append(element("p", "buyer-product-details__description",
+    product.description || "A carefully selected organic product from Bhutan."));
+  const meta = element("div", "buyer-product-details__meta");
+  meta.append(element("span", "", `Category: ${product.category || "Other"}`));
+  meta.append(element("span", "", `Origin: ${product.originDzongkhag || "Bhutan"}`));
+  meta.append(element("span", "", `Unit: ${product.unit || "item"}`));
+  meta.append(element("span", "", `Available: ${stock}`));
+  copy.append(meta);
+  const actions = element("div", "buyer-product-details__actions");
+  const quantityLabel = element("label", "buyer-quantity");
+  quantityLabel.append(element("span", "", "Quantity"));
+  const quantity = document.createElement("input");
+  quantity.type = "number";
+  quantity.min = "1";
+  quantity.step = "1";
+  quantity.max = String(Math.max(1, stock));
+  quantity.value = "1";
+  quantityLabel.append(quantity);
+  const add = element("button", "app-button", "Add to Cart");
+  add.type = "button";
+  add.disabled = stock < 1;
+  add.addEventListener("click", () => {
+    addProductToCart(product, quantity.value);
+    productDetailsDialog.close();
+  });
+  const order = element("button", "app-button", "Order Now");
+  order.type = "button";
+  order.disabled = stock < 1;
+  order.addEventListener("click", () => {
+    addProductToCart(product, quantity.value, true);
+    productDetailsDialog.close();
+  });
+  actions.append(quantityLabel, add, order);
+  copy.append(actions);
+  layout.append(imageWrap, copy);
+  productDetailsContent.replaceChildren(layout);
+  productDetailsDialog.showModal();
 }
 
 function setFormBusy(form, busy) {
@@ -309,6 +403,16 @@ function renderBuyerDashboard() {
         businessName: product.sellerName || "Bayul Producer"
       };
       const card = element("article", "buyer-product-card");
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `View details for ${product.name || "product"}`);
+      card.addEventListener("click", () => openProductDetails(product, seller));
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openProductDetails(product, seller);
+        }
+      });
       const image = element("div", "buyer-product-image");
       if (product.imageUrl) {
         const preview = document.createElement("img");
@@ -333,6 +437,8 @@ function renderBuyerDashboard() {
       body.append(prices);
       body.append(element("p", "buyer-stock", `${stock} ${product.unit || "items"} available`));
       const actions = element("div", "buyer-card-actions");
+      actions.addEventListener("click", (event) => event.stopPropagation());
+      actions.addEventListener("keydown", (event) => event.stopPropagation());
       const quantityLabel = element("label", "buyer-quantity");
       quantityLabel.append(element("span", "", "Qty"));
       const quantity = document.createElement("input");
@@ -347,15 +453,7 @@ function renderBuyerDashboard() {
       add.disabled = stock < 1;
       add.addEventListener("click", () => {
         const requested = Math.max(1, Math.min(stock, Number(quantity.value) || 1));
-        if (!currentUser) {
-          openAuthModal({ type: "add", product, quantity: requested });
-          return;
-        }
-        const existing = buyerCart.get(product.id);
-        const nextQuantity = Math.min(stock, (existing?.quantity || 0) + requested);
-        buyerCart.set(product.id, { product, quantity: nextQuantity });
-        renderCart();
-        openCart();
+        addProductToCart(product, requested);
       });
       actions.append(quantityLabel, add);
       body.append(actions);
@@ -1360,13 +1458,8 @@ function resumePendingAuthAction() {
   const action = pendingAuthAction;
   pendingAuthAction = null;
   if (!action) return;
-  if (action.type === "add") {
-    const existing = buyerCart.get(action.product.id);
-    const stock = Number(action.product.stockQty ?? action.product.stock ?? 0);
-    const nextQuantity = Math.min(stock, (existing?.quantity || 0) + action.quantity);
-    buyerCart.set(action.product.id, { product: action.product, quantity: nextQuantity });
-    renderCart();
-    openCart();
+  if (action.type === "add" || action.type === "order") {
+    addProductToCart(action.product, action.quantity, action.type === "order");
   } else if (action.type === "orders") {
     document.querySelector(".buyer-orders-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
   } else if (action.type === "account") {
@@ -1430,6 +1523,10 @@ document.querySelectorAll(".header-category-links [data-category]").forEach((but
 });
 cartCloseButton.addEventListener("click", closeCart);
 cartOverlay.addEventListener("click", closeCart);
+productDetailsClose.addEventListener("click", () => productDetailsDialog.close());
+productDetailsDialog.addEventListener("click", (event) => {
+  if (event.target === productDetailsDialog) productDetailsDialog.close();
+});
 cartCheckoutForm.addEventListener("submit", placeBuyerCartOrder);
 
 loginPanel.addEventListener("submit", async (event) => {
