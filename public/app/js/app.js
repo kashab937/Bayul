@@ -43,6 +43,17 @@ const cartItems = document.querySelector("#cart-items");
 const cartCheckoutForm = document.querySelector("#cart-checkout-form");
 const cartTotal = document.querySelector("#cart-total");
 const placeOrderButton = document.querySelector("#place-order-button");
+const paymentMethodInputs = document.querySelectorAll('[name="paymentMethod"]');
+const bhutanQrPanel = document.querySelector("#bhutan-qr-panel");
+const paymentBankInput = document.querySelector("#payment-bank");
+const journalNumberInput = document.querySelector("#journal-number");
+const qrOrderTotal = document.querySelector("#qr-order-total");
+const copyPaymentAmountButton = document.querySelector("#copy-payment-amount");
+const bhutanQrImage = document.querySelector("#bhutan-qr-image");
+const bhutanQrFallback = document.querySelector("#bhutan-qr-fallback");
+const paymentScreenshotInput = document.queryElementById("payment-screenshot");
+const paymentScreenshotStatus = document.querySelector("#payment-screenshot-status");
+const paymentScreenshotPreview = document.querySelector("#payment-screenshot-preview");
 const productDetailsDialog = document.querySelector("#product-details-dialog");
 const productDetailsContent = document.querySelector("#product-details-content");
 const productDetailsClose = document.querySelector("#product-details-close");
@@ -67,6 +78,7 @@ let creatingAccount = false;
 const subscriptions = [];
 let buyerCart = new Map();
 let pendingAuthAction = null;
+let paymentScreenshotUrl = "";
 
 function setMessage(element, message, kind) {
   element.textContent = message;
@@ -649,7 +661,31 @@ function renderCart() {
   });
   cartSubtotal = Math.round(cartSubtotal * 100) / 100;
   cartTotal.textContent = money(cartSubtotal);
+  qrOrderTotal.textContent = money(cartSubtotal);
+  qrOrderTotal.dataset.amount = cartSubtotal.toFixed(2);
   placeOrderButton.disabled = buyerCart.size === 0;
+}
+
+function syncPaymentMethod() {
+  const selected = document.querySelector('[name="paymentMethod"]:checked');
+  const isQr = selected?.value === "bhutan_qr";
+  bhutanQrPanel.hidden = !isQr;
+  bhutanQrPanel.setAttribute("aria-hidden", String(!isQr));
+  paymentBankInput.disabled = !isQr;
+  journalNumberInput.disabled = !isQr;
+  paymentScreenshotInput.disabled = !isQr;
+  paymentBankInput.required = isQr;
+  journalNumberInput.required = isQr;
+}
+
+function showQrImageFallback() {
+  bhutanQrImage.hidden = true;
+  bhutanQrFallback.hidden = false;
+}
+
+function showQrImage() {
+  bhutanQrImage.hidden = false;
+  bhutanQrFallback.hidden = true;
 }
 
 async function placeBuyerCartOrder(event) {
@@ -661,16 +697,25 @@ async function placeBuyerCartOrder(event) {
   if (!buyerCart.size) return;
   const values = new FormData(cartCheckoutForm);
   const recipientPhone = String(values.get("recipientPhone")).trim();
+  const deliveryDzongkhag = String(values.get("deliveryDzongkhag")).trim();
   const deliveryAddress = String(values.get("deliveryAddress")).trim();
   const fulfillmentMethod = String(values.get("fulfillmentMethod"));
-  if (!recipientPhone || !deliveryAddress) {
-    setMessage(workspaceMessage, "Enter the recipient phone and delivery address.", "error");
+  const paymentMethod = String(values.get("paymentMethod") || "bhutan_qr");
+  const paymentBank = paymentMethod === "bhutan_qr" ? String(values.get("paymentBank")).trim() : null;
+  const journalNumber = paymentMethod === "bhutan_qr" ? String(values.get("journalNumber")).trim() : null;
+  if (!recipientPhone || !deliveryDzongkhag || !deliveryAddress) {
+    setMessage(workspaceMessage, "Enter the recipient phone, Dzongkhag, and delivery address.", "error");
+    return;
+  }
+  if (paymentMethod === "bhutan_qr" && (!paymentBank || !journalNumber)) {
+    setMessage(workspaceMessage, "Select the bank app and enter the Journal / Transaction Reference No.", "error");
     return;
   }
   placeOrderButton.disabled = true;
   try {
-    await runTransaction(db, async (transaction) => {
+    const orderIds = await runTransaction(db, async (transaction) => {
       const groups = new Map();
+      const createdOrderIds = [];
       buyerCart.forEach((item) => {
         if (!groups.has(item.product.sellerId)) groups.set(item.product.sellerId, []);
         groups.get(item.product.sellerId).push(item);
@@ -713,24 +758,35 @@ async function placeBuyerCartOrder(event) {
           buyerName: currentProfile.fullName || "",
           buyerEmail: currentProfile.email || currentUser.email || "",
           buyerPhone: recipientPhone,
-          deliveryLocation: deliveryAddress,
-          buyerDzongkhag: deliveryAddress,
+          deliveryLocation: `${deliveryAddress}, ${deliveryDzongkhag}`,
+          buyerDzongkhag: deliveryDzongkhag,
+          deliveryAddress,
           fulfillmentMethod,
           sellerId,
           items: orderItems,
           quantity: orderItems.reduce((sum, item) => sum + item.quantity, 0),
           subtotal,
+          paymentMethod,
+          paymentStatus: paymentMethod === "bhutan_qr" ? "pending_verification" : "unpaid",
+          paymentBank,
+          journalNumber,
+          commissionRate: 0.10,
+          platformFeeBtn: subtotal * 0.10,
+          sellerPayoutBtn: subtotal * 0.90,
           platformFee: subtotal * 0.1,
           sellerPayout: subtotal * 0.9,
           status: "pending",
           createdAt: serverTimestamp()
         });
+        createdOrderIds.push(orderRef.id);
       }
+      return createdOrderIds;
     });
     buyerCart = new Map();
     renderCart();
     closeCart();
-    setMessage(workspaceMessage, "Order placed successfully.", "info");
+    const paymentLabel = paymentMethod === "bhutan_qr" ? "Awaiting Payment Verification" : "COD Unpaid";
+    setMessage(workspaceMessage, `Order placed. Order ID: ${orderIds.join(", ")} · Status: ${paymentLabel}`, "info");
   } catch (error) {
     console.error("Could not place the cart order.", error);
     setMessage(workspaceMessage, firebaseMessage(error), "error");
@@ -745,7 +801,10 @@ function renderBuyerOrder(order, list) {
   const statusIndex = ["pending", "confirmed", "dispatched", "delivered"].indexOf(status);
   const head = element("div", "buyer-order-head");
   head.append(element("h3", "", `Order · ${formatDate(order.createdAt)}`));
-  head.append(element("span", "status-label", status));
+  head.append(element("span", "status-label", status === "pending" ? "Pending" :
+    status === "confirmed" ? "Confirmed" :
+      status === "dispatched" ? "Dispatched" :
+        status === "delivered" ? "Delivered" : "Cancelled"));
 
   const items = Array.isArray(order.items) ? order.items : [{
     productName: order.productName,
@@ -759,8 +818,16 @@ function renderBuyerOrder(order, list) {
   });
   summary.append(element("strong", "buyer-order-total", `Total ${money(order.subtotal || 0)}`));
 
-  const details = element("p", "buyer-order-details");
+  const details = element("div", "buyer-order-details");
   details.textContent = `Fulfillment: ${order.fulfillmentMethod || "Seller-Arranged Delivery"} · Delivery: ${order.deliveryLocation || "Not provided"}`;
+
+  const paymentRow = element("div", "buyer-order-payment-row");
+  const paymentStatus = order.paymentStatus || (order.paymentMethod === "cod" ? "unpaid" : "pending_verification");
+  const paymentStatusLabel = paymentStatus === "verified" ? "Verified" :
+    paymentStatus === "unpaid" ? "COD Unpaid" : "Pending Verification";
+  paymentRow.append(element("span", "payment-status-label", paymentStatusLabel));
+  paymentRow.append(element("span", "buyer-order-journal", `Journal Number: ${order.journalNumber || "Not required"}`));
+  details.append(paymentRow);
 
   const progress = element("div", "buyer-order-progress");
   ["Pending", "Confirmed", "Dispatched", "Delivered"].forEach((label, index) => {
@@ -1492,9 +1559,11 @@ async function showWorkspace(user, requestId) {
     renderCart();
     if (cartCheckoutForm) {
       const phoneInput = cartCheckoutForm.querySelector('[name="recipientPhone"]');
+      const dzongkhagInput = cartCheckoutForm.querySelector('[name="deliveryDzongkhag"]');
       const addressInput = cartCheckoutForm.querySelector('[name="deliveryAddress"]');
       if (phoneInput) phoneInput.value = currentProfile.phone || "";
-      if (addressInput) addressInput.value = currentProfile.dzongkhagOrCity || "";
+      if (dzongkhagInput) dzongkhagInput.value = currentProfile.dzongkhagOrCity || "";
+      if (addressInput) addressInput.value = "";
     }
     renderBuyerDashboard();
   } else {
@@ -1602,6 +1671,52 @@ productDetailsDialog.addEventListener("click", (event) => {
   if (event.target === productDetailsDialog) productDetailsDialog.close();
 });
 cartCheckoutForm.addEventListener("submit", placeBuyerCartOrder);
+paymentMethodInputs.forEach((input) => input.addEventListener("change", syncPaymentMethod));
+copyPaymentAmountButton.addEventListener("click", async () => {
+  const amount = qrOrderTotal.dataset.amount || "0.00";
+  try {
+    await navigator.clipboard.writeText(amount);
+    copyPaymentAmountButton.textContent = "Copied";
+    window.setTimeout(() => {
+      copyPaymentAmountButton.textContent = "Copy Amount";
+    }, 1200);
+  } catch (error) {
+    console.error("Could not copy the payment amount.", error);
+    setMessage(workspaceMessage, "Could not copy the amount. Select the amount shown and copy it manually.", "error");
+  }
+});
+bhutanQrImage.addEventListener("load", showQrImage);
+bhutanQrImage.addEventListener("error", showQrImageFallback);
+paymentScreenshotInput.addEventListener("change", () => {
+  const file = paymentScreenshotInput.files?.[0];
+  if (paymentScreenshotUrl) URL.revokeObjectURL(paymentScreenshotUrl);
+  paymentScreenshotUrl = "";
+  paymentScreenshotPreview.hidden = true;
+  if (!file) {
+    paymentScreenshotInput.setCustomValidity("");
+    paymentScreenshotStatus.textContent = "";
+    return;
+  }
+  if (!file.type.startsWith("image/")) {
+    paymentScreenshotInput.setCustomValidity("Please select an image file.");
+    paymentScreenshotStatus.dataset.kind = "error";
+    paymentScreenshotStatus.textContent = "Please select an image file.";
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    paymentScreenshotInput.setCustomValidity("The payment screenshot must be under 2MB.");
+    paymentScreenshotStatus.dataset.kind = "error";
+    paymentScreenshotStatus.textContent = "The payment screenshot must be under 2MB.";
+    return;
+  }
+  paymentScreenshotInput.setCustomValidity("");
+  paymentScreenshotStatus.dataset.kind = "info";
+  paymentScreenshotStatus.textContent = "Screenshot ready.";
+  paymentScreenshotUrl = URL.createObjectURL(file);
+  paymentScreenshotPreview.src = paymentScreenshotUrl;
+  paymentScreenshotPreview.hidden = false;
+});
+syncPaymentMethod();
 
 loginPanel.addEventListener("submit", async (event) => {
   event.preventDefault();

@@ -204,8 +204,34 @@
         <input id="recipient-phone" name="recipientPhone" type="tel" autocomplete="tel" required>
       </div>
       <div class="app-field">
-        <label for="delivery-address">Delivery Address / Dzongkhag</label>
-        <input id="delivery-address" name="deliveryAddress" maxlength="180" required>
+        <label for="delivery-dzongkhag">Dzongkhag</label>
+        <select id="delivery-dzongkhag" name="deliveryDzongkhag" required>
+          <option value="">Select Dzongkhag</option>
+          <option value="Bumthang">Bumthang</option>
+          <option value="Chhukha">Chhukha</option>
+          <option value="Dagana">Dagana</option>
+          <option value="Gasa">Gasa</option>
+          <option value="Haa">Haa</option>
+          <option value="Lhuentse">Lhuentse</option>
+          <option value="Mongar">Mongar</option>
+          <option value="Paro">Paro</option>
+          <option value="Pemagatshel">Pemagatshel</option>
+          <option value="Punakha">Punakha</option>
+          <option value="Samdrup Jongkhar">Samdrup Jongkhar</option>
+          <option value="Samtse">Samtse</option>
+          <option value="Sarpang">Sarpang</option>
+          <option value="Thimphu">Thimphu</option>
+          <option value="Trashigang">Trashigang</option>
+          <option value="Trashiyangtse">Trashiyangtse</option>
+          <option value="Trongsa">Trongsa</option>
+          <option value="Tsirang">Tsirang</option>
+          <option value="Wangdue Phodrang">Wangdue Phodrang</option>
+          <option value="Zhemgang">Zhemgang</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="delivery-address">Delivery Address</label>
+        <input id="delivery-address" name="deliveryAddress" maxlength="180" autocomplete="street-address" required>
       </div>
       <div class="app-field">
         <label for="fulfillment-method">Fulfillment Method</label>
@@ -214,6 +240,71 @@
           <option value="Farm / Hub Pickup">Farm / Hub Pickup</option>
         </select>
       </div>
+      <fieldset class="payment-method-selector">
+        <legend>Payment Method</legend>
+        <label class="payment-method-card">
+          <input type="radio" name="paymentMethod" value="bhutan_qr" checked>
+          <span>
+            <strong>Scan & Pay</strong>
+            <small>Bhutan QR / mBoB / mPay / ePay</small>
+          </span>
+        </label>
+        <label class="payment-method-card">
+          <input type="radio" name="paymentMethod" value="cod">
+          <span>
+            <strong>Cash on Delivery (COD)</strong>
+            <small>Pay when your order arrives</small>
+          </span>
+        </label>
+      </fieldset>
+      <section id="bhutan-qr-panel" class="bhutan-qr-panel" aria-labelledby="bhutan-qr-title">
+        <div class="bhutan-qr-heading">
+          <div>
+            <p class="app-eyebrow">Bhutanese bank payment</p>
+            <h3 id="bhutan-qr-title">Bhutan QR Payment</h3>
+          </div>
+          <span class="bhutan-qr-secure">Secure scan & pay</span>
+        </div>
+        <div id="bhutan-qr-image-slot" class="bhutan-qr-image-slot">
+          <img id="bhutan-qr-image" src="./assets/bayul-bhutan-qr.png" alt="Bayul Bhutan QR payment code">
+          <div id="bhutan-qr-fallback" class="bhutan-qr-fallback">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <rect x="10" y="10" width="100" height="100" rx="12" fill="none" stroke="currentColor" stroke-width="4"/>
+              <path d="M30 30h22v22H30zm38 0h22v22H68zM30 68h22v22H30zm38 0h22v22H68z" fill="currentColor"/>
+            </svg>
+            <span>Upload Bayul Bhutan QR Here</span>
+          </div>
+        </div>
+        <div class="bhutan-qr-total-row">
+          <span>Order Total (Nu.)</span>
+          <strong id="qr-order-total">Nu. 0.00</strong>
+          <button id="copy-payment-amount" class="app-button app-button--quiet" type="button">Copy Amount</button>
+        </div>
+        <p class="bhutan-qr-note">Any Bhutanese bank app works: mBoB, mPay, ePay, TPAY, Druk PNB, or DK Bank.</p>
+        <div class="app-field">
+          <label for="payment-bank">Bank App Used</label>
+          <select id="payment-bank" name="paymentBank" required>
+            <option value="">Select bank app</option>
+            <option value="mBoB">mBoB</option>
+            <option value="mPay">mPay</option>
+            <option value="ePay">ePay</option>
+            <option value="TPAY">TPAY</option>
+            <option value="Druk PNB">Druk PNB</option>
+            <option value="DK Bank">DK Bank</option>
+            <option value="Other Bhutanese bank app">Other Bhutanese bank app</option>
+          </select>
+        </div>
+        <div class="app-field">
+          <label for="journal-number">Journal / Transaction Reference No.</label>
+          <input id="journal-number" name="journalNumber" type="text" maxlength="80" autocomplete="off" required>
+        </div>
+        <div class="app-field">
+          <label for="payment-screenshot">Upload Payment Screenshot <small>(optional, under 2MB)</small></label>
+          <input id="payment-screenshot" name="paymentScreenshot" type="file" accept="image/*">
+          <small id="payment-screenshot-status" class="payment-screenshot-status" aria-live="polite"></small>
+          <img id="payment-screenshot-preview" class="payment-screenshot-preview" alt="Payment screenshot preview" hidden>
+        </div>
+      </section>
       <div class="buyer-cart-total">
         <span>Total</span>
         <strong id="cart-total">Nu. 0.00</strong>
