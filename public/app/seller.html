@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b83408">
+  <meta name="description" content="Bayul Seller Portal for approved Bhutanese producers.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" type="image/png" href="../favicon.png?v=2">
+  <title>Bayul Seller Portal</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <style>
+    :root { --seller-orange: #b83408; --seller-cream: #fff8f1; }
+    body.marketplace-app { background: var(--seller-cream); }
+    .seller-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      min-height: 76px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 12px max(20px, calc((100vw - 1180px) / 2));
+      border-bottom: 1px solid rgba(255,255,255,.28);
+      background: rgba(184, 52, 8, .88);
+      box-shadow: 0 10px 34px rgba(71, 39, 23, .14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #fff;
+    }
+    .seller-brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
+    .seller-wordmark { font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 700; letter-spacing: .02em; }
+    .seller-badge { padding: 6px 9px; border: 1px solid rgba(255,255,255,.42); border-radius: 999px; background: rgba(255,255,255,.12); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+    .seller-header-copy { margin: 0; color: rgba(255,255,255,.82); font-size: 12px; }
+    .seller-auth-shell { width: min(100%, 720px); margin: 54px auto; padding: 0 16px; }
+    .seller-auth { width: 100%; max-width: none; }
+    .seller-auth .auth-heading { margin-bottom: 20px; }
+    .seller-auth-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .seller-auth-grid .span-two { grid-column: 1 / -1; }
+    .seller-holding { width: min(100%, 620px); margin: 74px auto; padding: 32px; border: 1px solid #eee0d7; border-radius: 14px; background: #fffefa; box-shadow: 0 16px 40px rgba(71,39,23,.12); text-align: center; }
+    .seller-holding-icon { display: grid; width: 58px; height: 58px; margin: 0 auto 18px; place-items: center; border-radius: 50%; background: #fff4ea; color: #8f2806; font-size: 28px; }
+    .seller-holding h1 { margin: 0 0 10px; color: #8f2806; font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 5vw, 38px); }
+    .seller-holding p { margin: 0 auto 22px; max-width: 470px; color: #75645c; line-height: 1.65; }
+    .seller-dashboard { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 64px; }
+    .seller-dashboard-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+    .seller-dashboard-head h1 { margin: 4px 0 5px; color: #8f2806; font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 5vw, 42px); }
+    .seller-dashboard-head p { margin: 0; color: #75645c; font-size: 13px; }
+    .seller-account { display: flex; align-items: center; gap: 12px; }
+    .seller-account span { color: #75645c; font-size: 12px; }
+    .seller-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 18px; padding: 5px; border-radius: 10px; background: #fff4ea; }
+    .seller-tab { min-height: 42px; padding: 0 18px; border: 0; border-radius: 7px; background: transparent; color: #75645c; cursor: pointer; font: inherit; font-size: 13px; font-weight: 750; white-space: nowrap; }
+    .seller-tab.is-active { background: #fffefa; color: #8f2806; box-shadow: 0 2px 8px rgba(56,37,29,.09); }
+    .seller-panel { display: grid; gap: 18px; }
+    .seller-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .seller-kpi { min-height: 112px; padding: 18px; border: 1px solid #eee0d7; border-radius: 10px; background: #fffefa; box-shadow: 0 7px 22px rgba(71,39,23,.045); }
+    .seller-kpi span { display: block; min-height: 34px; color: #75645c; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+    .seller-kpi strong { display: block; margin-top: 7px; color: #8f2806; font-family: Georgia, "Times New Roman", serif; font-size: 25px; }
+    .seller-card { padding: 20px; border: 1px solid #eee0d7; border-radius: 10px; background: #fffefa; box-shadow: 0 7px 22px rgba(71,39,23,.04); }
+    .seller-card h2 { margin: 0 0 5px; color: #38251d; font-size: 18px; }
+    .seller-card > p { margin: 0 0 16px; color: #75645c; font-size: 12px; }
+    .seller-card-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+    .seller-card-head h2 { margin: 0; }
+    .seller-table-wrap { overflow-x: auto; }
+    .seller-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .seller-table th { padding: 10px 9px; border-bottom: 1px solid #eee0d7; color: #75645c; font-size: 10px; text-align: left; text-transform: uppercase; letter-spacing: .04em; }
+    .seller-table td { padding: 12px 9px; border-bottom: 1px solid #f0e7e0; color: #38251d; vertical-align: middle; }
+    .seller-table select { min-height: 34px; padding: 6px 8px; border: 1px solid #e8d4c7; border-radius: 5px; background: #fff; color: #38251d; font: inherit; }
+    .seller-empty { padding: 16px 0; color: #75645c; font-size: 13px; }
+    .seller-products-layout { display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); gap: 18px; }
+    .seller-product-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 16px; }
+    .seller-product-form .span-two { grid-column: 1 / -1; }
+    .seller-product-form textarea { min-height: 90px; resize: vertical; }
+    .seller-product-list { display: grid; gap: 10px; }
+    .seller-product-row { display: grid; grid-template-columns: 74px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 12px; border: 1px solid #eee0d7; border-radius: 8px; background: #fff; }
+    .seller-product-thumb { display: grid; width: 74px; height: 74px; overflow: hidden; place-items: center; border-radius: 7px; background: #f8eee6; color: #9b7d6f; font-size: 10px; }
+    .seller-product-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .seller-product-copy h3 { margin: 0 0 5px; color: #38251d; font-size: 14px; }
+    .seller-product-copy p { margin: 3px 0; color: #75645c; font-size: 11px; }
+    .seller-toggle { display: inline-flex; align-items: center; gap: 7px; color: #75645c; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .seller-toggle input { width: 34px; height: 18px; margin: 0; accent-color: #b83408; }
+    .seller-ledger-note { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #edf6e8; color: #487536; font-size: 10px; font-weight: 800; }
+    [hidden] { display: none !important; }
+    @media (max-width: 900px) {
+      .seller-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .seller-products-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .seller-header { align-items: flex-start; flex-direction: column; }
+      .seller-header-copy { display: none; }
+      .seller-auth-grid, .seller-kpis, .seller-product-form { grid-template-columns: 1fr; }
+      .seller-auth-grid .span-two, .seller-product-form .span-two { grid-column: 1; }
+      .seller-dashboard-head { align-items: flex-start; flex-direction: column; }
+      .seller-account { width: 100%; justify-content: space-between; }
+      .seller-product-row { grid-template-columns: 64px minmax(0,1fr); }
+      .seller-product-thumb { width: 64px; height: 64px; }
+      .seller-toggle { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body class="marketplace-app">
+  <header class="seller-header">
+    <a class="seller-brand" href="../index.html" aria-label="Bayul marketplace">
+      <span class="seller-wordmark">bayul</span>
+      <span class="seller-badge">SELLER PORTAL</span>
+    </a>
+    <p class="seller-header-copy">Grow your Bhutanese business with Bayul.</p>
+  </header>
+
+  <main>
+    <section id="seller-auth-shell" class="seller-auth-shell">
+      <div id="seller-auth-view" class="auth-panel seller-auth">
+        <div class="auth-heading">
+          <p class="app-eyebrow">Bayul Seller Portal</p>
+          <h1>Seller Access</h1>
+          <p>Sign in to your approved account or apply to become a Bayul seller.</p>
+        </div>
+        <div id="seller-auth-status" class="app-message" role="status" aria-live="polite" hidden></div>
+        <div class="auth-tabs" role="tablist" aria-label="Seller access">
+          <button id="seller-signin-tab" class="auth-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="seller-signin-panel">Sign In</button>
+          <button id="seller-apply-tab" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="seller-apply-panel">Apply as Seller</button>
+        </div>
+
+        <section id="seller-signin-panel" role="tabpanel">
+          <form id="seller-signin-form" class="auth-form">
+            <div class="app-field">
+              <label for="seller-signin-email">Email</label>
+              <input id="seller-signin-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+            </div>
+            <div class="app-field">
+              <label for="seller-signin-password">Password</label>
+              <input id="seller-signin-password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="app-button" type="submit">Sign In</button>
+          </form>
+        </section>
+
+        <section id="seller-apply-panel" role="tabpanel" hidden>
+          <form id="seller-apply-form" class="seller-auth-grid">
+            <div class="app-field">
+              <label for="seller-full-name">Full Name</label>
+              <input id="seller-full-name" name="fullName" type="text" maxlength="120" autocomplete="name" required>
+            </div>
+            <div class="app-field">
+              <label for="seller-phone">Phone</label>
+              <input id="seller-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" required>
+            </div>
+            <div class="app-field">
+              <label for="seller-email">Email</label>
+              <input id="seller-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+            </div>
+            <div class="app-field">
+              <label for="seller-password">Password</label>
+              <input id="seller-password" name="password" type="password" minlength="6" autocomplete="new-password" required>
+            </div>
+            <div class="app-field span-two">
+              <label for="seller-business-name">Business / Farm Name</label>
+              <input id="seller-business-name" name="businessName" type="text" maxlength="160" required>
+            </div>
+            <div class="app-field">
+              <label for="seller-dzongkhag">Dzongkhag</label>
+              <select id="seller-dzongkhag" name="dzongkhag" required>
+                <option value="">Select Dzongkhag</option>
+                <option>Bumthang</option><option>Chhukha</option><option>Dagana</option><option>Gasa</option>
+                <option>Haa</option><option>Lhuntse</option><option>Mongar</option><option>Paro</option>
+                <option>Pemagatshel</option><option>Punakha</option><option>Samdrup Jongkhar</option>
+                <option>Samtse</option><option>Sarpang</option><option>Thimphu</option>
+                <option>Trashigang</option><option>Trashiyangtse</option><option>Trongsa</option>
+                <option>Tsirang</option><option>Wangdue Phodrang</option><option>Zhemgang</option>
+              </select>
+            </div>
+            <div class="app-field">
+              <label for="seller-primary-focus">Primary Focus</label>
+              <select id="seller-primary-focus" name="primaryFocus" required>
+                <option value="">Select category</option>
+                <option>Cordyceps &amp; Herbs</option>
+                <option>Organic Honey</option>
+                <option>Red Rice &amp; Grains</option>
+                <option>Spices &amp; Tea</option>
+                <option>Dairy &amp; Cheese</option>
+                <option>Dried Fruits &amp; Nuts</option>
+                <option>Natural Oils</option>
+              </select>
+            </div>
+            <div class="app-field">
+              <label for="seller-bank-name">Bank Name</label>
+              <input id="seller-bank-name" name="bankName" type="text" maxlength="120" required>
+            </div>
+            <div class="app-field">
+              <label for="seller-bank-account-name">Account Holder Name</label>
+              <input id="seller-bank-account-name" name="accountName" type="text" maxlength="120" required>
+            </div>
+            <div class="app-field">
+              <label for="seller-bank-account-number">Bank / Payout Account Number</label>
+              <input id="seller-bank-account-number" name="accountNumber" type="text" maxlength="80" required>
+            </div>
+            <div class="app-field">
+              <label for="seller-bank-branch">Branch / Payout Details</label>
+              <input id="seller-bank-branch" name="bankBranch" type="text" maxlength="120" required>
+            </div>
+            <div class="span-two">
+              <button class="app-button" type="submit">Submit Seller Application</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <section id="seller-holding-view" class="seller-holding" hidden>
+      <div class="seller-holding-icon" aria-hidden="true">✓</div>
+      <p class="app-eyebrow">Application received</p>
+      <h1>Admin review required</h1>
+      <p>Your seller account is signed in, but it is still pending approval. An administrator must verify your profile before you can list products or manage orders.</p>
+      <button id="seller-holding-logout" class="app-button app-button--quiet" type="button">Log Out</button>
+    </section>
+
+    <section id="seller-dashboard" class="seller-dashboard" hidden>
+      <header class="seller-dashboard-head">
+        <div>
+          <p class="app-eyebrow">Bayul marketplace</p>
+          <h1>Seller Dashboard</h1>
+          <p id="seller-dashboard-profile">Manage your listings, orders, and payouts.</p>
+        </div>
+        <div class="seller-account">
+          <span id="seller-account-email"></span>
+          <button id="seller-dashboard-logout" class="app-button app-button--quiet" type="button">Log Out</button>
+        </div>
+      </header>
+
+      <div id="seller-dashboard-status" class="app-message" role="status" aria-live="polite" hidden></div>
+      <nav id="seller-tabs" class="seller-tabs" role="tablist" aria-label="Seller dashboard sections">
+        <button class="seller-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="seller-overview-panel" data-tab="seller-overview-panel">Overview</button>
+        <button class="seller-tab" type="button" role="tab" aria-selected="false" aria-controls="seller-products-panel" data-tab="seller-products-panel">My Products</button>
+        <button class="seller-tab" type="button" role="tab" aria-selected="false" aria-controls="seller-orders-panel" data-tab="seller-orders-panel">Orders</button>
+        <button class="seller-tab" type="button" role="tab" aria-selected="false" aria-controls="seller-payouts-panel" data-tab="seller-payouts-panel">Payouts (90/10)</button>
+      </nav>
+
+      <section id="seller-overview-panel" class="seller-panel" role="tabpanel">
+        <div class="seller-kpis">
+          <article class="seller-kpi"><span>Gross Sales</span><strong id="seller-kpi-gross">BTN 0.00</strong></article>
+          <article class="seller-kpi"><span>90% Earnings</span><strong id="seller-kpi-earnings">BTN 0.00</strong></article>
+          <article class="seller-kpi"><span>10% Platform Fee</span><strong id="seller-kpi-fee">BTN 0.00</strong></article>
+          <article class="seller-kpi"><span>Active Listings</span><strong id="seller-kpi-active">0</strong></article>
+        </div>
+        <article class="seller-card">
+          <div class="seller-card-head">
+            <div>
+              <h2>Recent Orders</h2>
+              <p>Latest orders for your products.</p>
+            </div>
+            <button id="seller-add-product-cta" class="app-button" type="button">+ Add Product</button>
+          </div>
+          <div class="seller-table-wrap">
+            <table class="seller-table">
+              <thead><tr><th>Order</th><th>Buyer</th><th>Status</th><th>Gross</th><th>Seller 90%</th></tr></thead>
+              <tbody id="seller-recent-orders"><tr><td colspan="5" class="seller-empty">Loading recent orders...</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section id="seller-products-panel" class="seller-panel" role="tabpanel" hidden>
+        <div class="seller-products-layout">
+          <article class="seller-card">
+            <h2>Add Product</h2>
+            <p>Publish a new organic product to the Bayul marketplace.</p>
+            <form id="seller-product-form" class="seller-product-form">
+              <div class="app-field span-two">
+                <label for="seller-product-name">Product Name</label>
+                <input id="seller-product-name" name="name" type="text" maxlength="160" required>
+              </div>
+              <div class="app-field">
+                <label for="seller-product-category">Category</label>
+                <select id="seller-product-category" name="category" required>
+                  <option value="">Select category</option>
+                  <option>Cordyceps &amp; Herbs</option><option>Organic Honey</option>
+                  <option>Red Rice &amp; Grains</option><option>Spices &amp; Tea</option>
+                  <option>Dairy &amp; Cheese</option><option>Dried Fruits &amp; Nuts</option>
+                  <option>Natural Oils</option>
+                </select>
+              </div>
+              <div class="app-field">
+                <label for="seller-product-origin">Origin Dzongkhag</label>
+                <select id="seller-product-origin" name="originDzongkhag" required>
+                  <option value="">Select Dzongkhag</option>
+                  <option>Bumthang</option><option>Chhukha</option><option>Dagana</option><option>Gasa</option>
+                  <option>Haa</option><option>Lhuntse</option><option>Mongar</option><option>Paro</option>
+                  <option>Pemagatshel</option><option>Punakha</option><option>Samdrup Jongkhar</option>
+                  <option>Samtse</option><option>Sarpang</option><option>Thimphu</option>
+                  <option>Trashigang</option><option>Trashiyangtse</option><option>Trongsa</option>
+                  <option>Tsirang</option><option>Wangdue Phodrang</option><option>Zhemgang</option>
+                </select>
+              </div>
+              <div class="app-field">
+                <label for="seller-product-unit">Unit</label>
+                <select id="seller-product-unit" name="unit" required>
+                  <option value="">Select unit</option>
+                  <option>kg</option><option>500g</option><option>250g</option><option>100g</option>
+                  <option>liter</option><option>jar</option><option>pack</option>
+                </select>
+              </div>
+              <div class="app-field">
+                <label for="seller-product-price">Retail Price (BTN)</label>
+                <input id="seller-product-price" name="retailPrice" type="number" min="0.01" step="0.01" required>
+              </div>
+              <div class="app-field">
+                <label for="seller-product-stock">Stock Qty</label>
+                <input id="seller-product-stock" name="stock" type="number" min="0" step="1" required>
+              </div>
+              <div class="app-field">
+                <label for="seller-product-tag">Harvest / Organic Tag</label>
+                <input id="seller-product-tag" name="harvestTag" type="text" maxlength="80" required>
+              </div>
+              <div class="app-field span-two">
+                <label for="seller-product-image">Image URL <small>optional</small></label>
+                <input id="seller-product-image" name="imageUrl" type="url" placeholder="https://...">
+              </div>
+              <div class="app-field span-two">
+                <label for="seller-product-description">Description</label>
+                <textarea id="seller-product-description" name="description" maxlength="1200" required></textarea>
+              </div>
+              <div class="span-two"><button class="app-button" type="submit">Publish Product</button></div>
+            </form>
+          </article>
+          <article class="seller-card">
+            <h2>My Products</h2>
+            <p>Only products linked to your seller account are shown.</p>
+            <div id="seller-product-list" class="seller-product-list"><div class="seller-empty">Loading products...</div></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="seller-orders-panel" class="seller-panel" role="tabpanel" hidden>
+        <article class="seller-card">
+          <h2>Orders</h2>
+          <p>Advance each order through Pending → Packed → Dispatched.</p>
+          <div class="seller-table-wrap">
+            <table class="seller-table">
+              <thead><tr><th>Order</th><th>Buyer</th><th>Items</th><th>Gross</th><th>Status</th></tr></thead>
+              <tbody id="seller-orders-list"><tr><td colspan="5" class="seller-empty">Loading orders...</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section id="seller-payouts-panel" class="seller-panel" role="tabpanel" hidden>
+        <article class="seller-card">
+          <div class="seller-card-head">
+            <div><h2>Payout Ledger</h2><p>Read-only order settlement records using the 90/10 split.</p></div>
+            <span class="seller-ledger-note">READ ONLY</span>
+          </div>
+          <div class="seller-table-wrap">
+            <table class="seller-table">
+              <thead><tr><th>Order</th><th>Date</th><th>Gross Sales</th><th>Seller 90%</th><th>Platform 10%</th><th>Status</th></tr></thead>
+              <tbody id="seller-payout-list"><tr><td colspan="6" class="seller-empty">Loading payout ledger...</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./js/seller.js"></script>
+</body>
+</html>
