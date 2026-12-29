@@ -168,6 +168,37 @@
       <span>Category</span>
     </button>
   </nav>
+  <section id="mobile-tab-screen" class="mobile-tab-screen" hidden>
+    <header class="mobile-tab-screen__header">
+      <button id="mobile-tab-back" type="button" aria-label="Back to Home">&larr;</button>
+      <h1 id="mobile-tab-title">Bayul</h1>
+      <span aria-hidden="true"></span>
+    </header>
+    <div id="mobile-cart-screen" class="mobile-tab-panel" hidden>
+      <div id="mobile-cart-items" class="mobile-cart-items"></div>
+      <div class="mobile-cart-summary">
+        <div><span>Items Total</span><strong id="mobile-cart-total">Nu. 0.00</strong></div>
+        <div><span>Delivery</span><strong>Calculated at checkout</strong></div>
+        <div class="mobile-cart-summary__total"><span>Total</span><strong id="mobile-cart-grand-total">Nu. 0.00</strong></div>
+        <button id="mobile-cart-checkout" class="app-button" type="button">Proceed to Checkout</button>
+      </div>
+    </div>
+    <div id="mobile-account-screen" class="mobile-tab-panel" hidden>
+      <div id="mobile-account-screen-content"></div>
+      <div id="mobile-account-orders" class="mobile-account-orders" hidden>
+        <h2>My Orders</h2>
+        <div id="mobile-account-orders-list"></div>
+      </div>
+      <button id="mobile-account-screen-logout" class="app-button app-button--quiet" type="button">Log Out</button>
+    </div>
+    <div id="mobile-category-screen" class="mobile-tab-panel" hidden>
+      <label class="mobile-category-search" for="mobile-category-search">
+        <span aria-hidden="true">&#128269;</span>
+        <input id="mobile-category-search" type="search" placeholder="Search categories..." aria-label="Search categories">
+      </label>
+      <div id="mobile-category-grid" class="mobile-category-grid"></div>
+    </div>
+  </section>
   <dialog id="mobile-category-dialog" class="mobile-category-dialog" aria-labelledby="mobile-category-title">
     <div class="mobile-sheet-head">
       <h2 id="mobile-category-title">Choose Category</h2>

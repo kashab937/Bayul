@@ -70,6 +70,22 @@ const mobileAccountDialog = document.querySelector("#mobile-account-dialog");
 const mobileAccountContent = document.querySelector("#mobile-account-content");
 const mobileAccountClose = document.querySelector("#mobile-account-close");
 const mobileAccountLogout = document.querySelector("#mobile-account-logout");
+const mobileTabScreen = document.querySelector("#mobile-tab-screen");
+const mobileTabTitle = document.querySelector("#mobile-tab-title");
+const mobileTabBack = document.querySelector("#mobile-tab-back");
+const mobileCartScreen = document.querySelector("#mobile-cart-screen");
+const mobileCartItems = document.querySelector("#mobile-cart-items");
+const mobileCartTotal = document.querySelector("#mobile-cart-total");
+const mobileCartGrandTotal = document.querySelector("#mobile-cart-grand-total");
+const mobileCartCheckout = document.querySelector("#mobile-cart-checkout");
+const mobileAccountScreen = document.querySelector("#mobile-account-screen");
+const mobileAccountScreenContent = document.querySelector("#mobile-account-screen-content");
+const mobileAccountOrders = document.querySelector("#mobile-account-orders");
+const mobileAccountOrdersList = document.querySelector("#mobile-account-orders-list");
+const mobileAccountScreenLogout = document.querySelector("#mobile-account-screen-logout");
+const mobileCategoryScreen = document.querySelector("#mobile-category-screen");
+const mobileCategorySearch = document.querySelector("#mobile-category-search");
+const mobileCategoryGrid = document.querySelector("#mobile-category-grid");
 
 let currentUser = null;
 let currentProfile = null;
@@ -194,6 +210,17 @@ function setMobileTab(tab) {
   mobileBottomNav.querySelectorAll("[data-mobile-tab]").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.mobileTab === tab);
   });
+  const isHome = tab === "home";
+  document.body.classList.toggle("mobile-tab-active", !isHome);
+  mobileTabScreen.hidden = isHome;
+  document.querySelector(".app-header").hidden = !isHome;
+  document.querySelector(".app-main").hidden = !isHome;
+  mobileCartScreen.hidden = tab !== "cart";
+  mobileAccountScreen.hidden = tab !== "account";
+  mobileCategoryScreen.hidden = tab !== "category";
+  mobileTabTitle.textContent = tab === "cart" ? "My Cart" : tab === "account" ? "Account" : tab === "category" ? "Browse Categories" : "Home";
+  if (tab === "account") renderMobileAccount();
+  if (tab === "category") renderMobileCategories();
 }
 
 function openMobileCategory() {
@@ -229,6 +256,74 @@ function openMobileAccount() {
   );
   mobileAccountContent.replaceChildren(details);
   mobileAccountDialog.showModal();
+}
+
+function renderMobileAccount() {
+  if (!currentUser) {
+    openAuthModal({ type: "account" });
+    setMobileTab("home");
+    return;
+  }
+  const profile = element("div", "mobile-account-profile");
+  const avatar = element("div", "mobile-account-avatar", (currentProfile?.fullName || currentUser.email || "B").charAt(0).toUpperCase());
+  const copy = element("div");
+  copy.append(
+    element("strong", "", currentProfile?.fullName || currentUser.email || "Bayul account"),
+    element("span", "", currentProfile?.email || currentUser.email || ""),
+    element("small", "", "Verified Buyer")
+  );
+  profile.append(avatar, copy);
+  const stats = element("div", "mobile-account-stats");
+  stats.append(
+    element("div", "", "0"),
+    element("div", "", "0"),
+    element("div", "", "0")
+  );
+  stats.children[0].append(element("span", "", "Active Orders"));
+  stats.children[1].append(element("span", "", "Past Orders"));
+  stats.children[2].append(element("span", "", "Saved Items"));
+  const menu = element("div", "mobile-account-menu");
+  const ordersButton = element("button", "", "My Orders & Purchase History");
+  ordersButton.type = "button";
+  ordersButton.addEventListener("click", () => {
+    mobileAccountOrders.hidden = !mobileAccountOrders.hidden;
+  });
+  const addressButton = element("button", "", "Delivery Address");
+  addressButton.type = "button";
+  addressButton.addEventListener("click", () => setMobileTab("home"));
+  const paymentButton = element("button", "", "Saved Payment Methods / Banking");
+  paymentButton.type = "button";
+  paymentButton.addEventListener("click", () => setMobileTab("cart"));
+  const sellerButton = element("button", "", "Become a Seller / Producer");
+  sellerButton.type = "button";
+  sellerButton.addEventListener("click", () => window.location.assign("./seller.html"));
+  const helpButton = element("button", "", "Help & Support");
+  helpButton.type = "button";
+  helpButton.addEventListener("click", () => window.location.href = "mailto:hello@bayul.bt");
+  menu.append(ordersButton, addressButton, paymentButton, sellerButton, helpButton);
+  mobileAccountScreenContent.replaceChildren(profile, stats, menu);
+}
+
+function renderMobileCategories(search = "") {
+  const categories = ["All", ...PRODUCT_CATEGORIES];
+  const term = search.trim().toLowerCase();
+  mobileCategoryGrid.replaceChildren();
+  categories.filter((category) => category.toLowerCase().includes(term)).forEach((category) => {
+    const button = element("button", "mobile-category-card");
+    button.type = "button";
+    button.append(element("span", "", category === "All" ? "All" : category.charAt(0)));
+    button.append(element("strong", "", category === "All" ? "All Organic Products" : category));
+    button.append(element("small", "", category === "All" ? "Browse everything" : "Explore products"));
+    button.addEventListener("click", () => {
+      window.dispatchEvent(new CustomEvent("bayul-category-change", { detail: { category } }));
+      document.querySelectorAll(".header-category-links [data-category]").forEach((item) => {
+        item.classList.toggle("is-active", item.dataset.category === category);
+      });
+      setMobileTab("home");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    mobileCategoryGrid.append(button);
+  });
 }
 
 function setFormBusy(form, busy) {
@@ -612,8 +707,10 @@ function renderCart() {
   updateBuyerCartCount();
   if (!buyerCart.size) {
     cartItems.replaceChildren(element("p", "buyer-cart-empty", "Your cart is empty."));
+    mobileCartItems.replaceChildren(element("p", "buyer-cart-empty", "Your cart is empty."));
   } else {
     cartItems.replaceChildren();
+    mobileCartItems.replaceChildren();
   }
   let cartSubtotal = 0;
   buyerCart.forEach((item, productId) => {
@@ -622,7 +719,8 @@ function renderCart() {
     const lineTotal = Math.round(unitPrice * quantity * 100) / 100;
     cartSubtotal += lineTotal;
     if (!buyerCart.size) return;
-    const row = element("article", "buyer-cart-item");
+    const createRow = () => {
+      const row = element("article", "buyer-cart-item");
     const thumb = element("div", "buyer-cart-thumb");
     if (product.imageUrl) {
       const image = document.createElement("img");
@@ -656,11 +754,17 @@ function renderCart() {
     });
     controls.append(qty, remove);
     copy.append(controls);
-    row.append(thumb, copy, element("strong", "buyer-cart-line-total", money(lineTotal)));
-    cartItems.append(row);
+      row.append(thumb, copy, element("strong", "buyer-cart-line-total", money(lineTotal)));
+      return row;
+    };
+    cartItems.append(createRow());
+    mobileCartItems.append(createRow());
   });
   cartSubtotal = Math.round(cartSubtotal * 100) / 100;
   cartTotal.textContent = money(cartSubtotal);
+  mobileCartTotal.textContent = money(cartSubtotal);
+  mobileCartGrandTotal.textContent = money(cartSubtotal);
+  mobileCartCheckout.disabled = buyerCart.size === 0;
   qrOrderTotal.textContent = money(cartSubtotal);
   qrOrderTotal.dataset.amount = cartSubtotal.toFixed(2);
   placeOrderButton.disabled = buyerCart.size === 0;
@@ -1566,6 +1670,15 @@ async function showWorkspace(user, requestId) {
       if (addressInput) addressInput.value = "";
     }
     renderBuyerDashboard();
+    watch(query(collection(db, "orders"), where("buyerId", "==", user.uid)), (orders) => {
+      orders.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+      mobileAccountOrdersList.replaceChildren();
+      if (!orders.length) {
+        mobileAccountOrdersList.append(element("p", "workspace-empty", "You have no purchase history yet."));
+        return;
+      }
+      orders.forEach((order) => renderBuyerOrder(order, mobileAccountOrdersList));
+    });
   } else {
     closeCart();
   }
@@ -1651,12 +1764,20 @@ mobileBottomNav.addEventListener("click", (event) => {
     document.querySelector(".buyer-result-label button")?.click();
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else if (tab === "cart") {
-    openCart();
+    if (!currentUser) openAuthModal({ type: "cart" });
+    else renderCart();
   } else if (tab === "account") {
-    openMobileAccount();
+    if (currentUser) renderMobileAccount();
   } else if (tab === "category") {
-    openMobileCategory();
+    renderMobileCategories();
   }
+});
+mobileTabBack.addEventListener("click", () => setMobileTab("home"));
+mobileCartCheckout.addEventListener("click", openCart);
+mobileCategorySearch.addEventListener("input", () => renderMobileCategories(mobileCategorySearch.value));
+mobileAccountScreenLogout.addEventListener("click", () => {
+  setMobileTab("home");
+  logoutButton.click();
 });
 mobileCategoryClose.addEventListener("click", () => mobileCategoryDialog.close());
 mobileAccountClose.addEventListener("click", () => mobileAccountDialog.close());

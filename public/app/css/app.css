@@ -1042,6 +1042,7 @@
 .buyer-product-details__actions .buyer-quantity input { width: 72px; }
 .buyer-product-details__actions .app-button { min-height: 42px; }
 .mobile-bottom-nav { display: none; }
+.mobile-tab-screen { display: none; }
 @media (max-width: 680px) {
   .buyer-product-details__layout { grid-template-columns: 1fr; }
   .buyer-product-details__image { min-height: 240px; max-height: 320px; }
@@ -1264,6 +1265,79 @@
     line-height: 15px;
     text-align: center;
   }
+  .is-installed-app.mobile-tab-active .app-main { display: none; }
+  .is-installed-app.mobile-tab-active .mobile-tab-screen {
+    display: block;
+    min-height: calc(100vh - 68px);
+    padding-bottom: 92px;
+    background: #fffefa;
+  }
+  .mobile-tab-screen__header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 42px 1fr 42px;
+    align-items: center;
+    min-height: 58px;
+    padding: 0 12px;
+    background: #b83408;
+    color: #fff;
+  }
+  .mobile-tab-screen__header button {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    font-size: 25px;
+  }
+  .mobile-tab-screen__header h1 { margin: 0; font-size: 18px; text-align: center; }
+  .mobile-tab-panel { padding: 16px; }
+  .mobile-cart-items { display: grid; gap: 10px; }
+  .mobile-cart-summary {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #ead7c9;
+    border-radius: 10px;
+    background: #fff;
+  }
+  .mobile-cart-summary > div { display: flex; justify-content: space-between; gap: 12px; }
+  .mobile-cart-summary__total { padding-top: 10px; border-top: 1px solid #ead7c9; }
+  .mobile-cart-summary .app-button { width: 100%; margin-top: 4px; }
+  .mobile-account-profile { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 10px; background: #f6fbff; }
+  .mobile-account-avatar { display: grid; width: 54px; height: 54px; place-items: center; border-radius: 50%; background: #f4c7aa; color: #8f2806; font-size: 22px; font-weight: 800; }
+  .mobile-account-profile > div:last-child { display: grid; gap: 3px; }
+  .mobile-account-profile span, .mobile-account-profile small { color: #75645c; font-size: 11px; }
+  .mobile-account-profile small { color: #487536; }
+  .mobile-account-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .mobile-account-stats > div { display: grid; gap: 4px; padding: 12px 5px; border: 1px solid #ead7c9; border-radius: 8px; background: #fff; font-size: 18px; font-weight: 800; text-align: center; }
+  .mobile-account-stats span { color: #75645c; font-size: 9px; font-weight: 700; }
+  .mobile-account-menu { display: grid; gap: 8px; }
+  .mobile-account-menu button {
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid #ead7c9;
+    border-radius: 8px;
+    background: #fff;
+    color: #38251d;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+  }
+  .mobile-account-orders { margin-top: 16px; padding: 14px; border: 1px solid #ead7c9; border-radius: 9px; }
+  .mobile-account-orders h2 { margin-top: 0; font-size: 17px; }
+  #mobile-account-screen-logout { width: 100%; margin-top: 16px; }
+  .mobile-category-search { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid #ead7c9; border-radius: 8px; background: #fff; }
+  .mobile-category-search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; }
+  .mobile-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .mobile-category-card { display: grid; justify-items: center; gap: 5px; min-height: 130px; padding: 14px 8px; border: 1px solid #ead7c9; border-radius: 10px; background: #fff; color: #38251d; cursor: pointer; font: inherit; text-align: center; }
+  .mobile-category-card > span { display: grid; width: 52px; height: 52px; place-items: center; border-radius: 50%; background: #fff1e5; color: #b83408; font-size: 22px; font-weight: 800; }
+  .mobile-category-card strong { font-size: 12px; }
+  .mobile-category-card small { color: #75645c; font-size: 9px; }
   .mobile-category-dialog,
   .mobile-account-dialog {
     width: min(92vw, 460px);
