@@ -55,6 +55,10 @@ const ui = {
   productFormTitle: document.querySelector("#admin-product-form-title"),
   saveProductButton: document.querySelector("#save-product-button"),
   cancelProductEdit: document.querySelector("#cancel-product-edit"),
+  priceHelperLanded: document.querySelector("#price-helper-landed"),
+  priceHelperLogistics: document.querySelector("#price-helper-logistics"),
+  priceHelperSuggestion: document.querySelector("#price-helper-suggestion"),
+  priceHelperUse: document.querySelector("#price-helper-use"),
   sellerList: document.querySelector("#seller-list"),
   orderList: document.querySelector("#order-list")
 };
@@ -300,7 +304,7 @@ function renderProducts() {
     productCell.append(thumb, copy);
     const originCell = createElement("td", "", product.originDzongkhag || "Bhutan");
     const sellerCell = createElement("td", "", product.sellerName || "Bayul Producer");
-    const priceCell = createElement("td", "", formatMoney(product.retailPrice ?? product.price));
+    const priceCell = createElement("td", "", formatMoney(product.priceBtn ?? product.retailPrice ?? product.price));
     const stockCell = createElement("td", "", `${product.stockQty ?? product.stock ?? 0} ${product.unit || ""}`.trim());
     const statusCell = document.createElement("td");
     const toggleLabel = createElement("label", "admin-toggle");
@@ -352,6 +356,8 @@ function resetProductForm() {
   editingProductId = null;
   editingProductAvailable = true;
   ui.productForm.reset();
+  ui.productForm.elements.taxIncludedInPrice.checked = true;
+  ui.productForm.elements.gstRate.value = "0";
   syncOtherCategoryField();
   compressedPhoto = "";
   showImagePreview("");
@@ -382,7 +388,11 @@ function populateProductForm(product) {
   syncOtherCategoryField();
   ui.productForm.elements.originDzongkhag.value = product.originDzongkhag || "";
   ui.productForm.elements.unit.value = product.unit || "";
-  ui.productForm.elements.retailPrice.value = product.retailPrice ?? product.price ?? "";
+  const legacyPrice = product.retailPrice ?? product.price ?? "";
+  ui.productForm.elements.priceBtn.value = product.priceBtn ?? legacyPrice;
+  ui.productForm.elements.mrpBtn.value = product.mrpBtn ?? product.priceBtn ?? legacyPrice;
+  ui.productForm.elements.gstRate.value = product.gstRate ?? 0;
+  ui.productForm.elements.taxIncludedInPrice.checked = product.taxIncludedInPrice !== false;
   ui.productForm.elements.wholesalePrice.value = product.wholesalePrice ?? "";
   ui.productForm.elements.minWholesaleQty.value = product.minWholesaleQty ?? product.minOrderQty ?? 1;
   ui.productForm.elements.stockQty.value = product.stockQty ?? product.stock ?? 0;
@@ -594,7 +604,22 @@ async function saveProduct(event) {
   const values = new FormData(ui.productForm);
   const sellerId = String(values.get("sellerId"));
   const sellerName = String(values.get("sellerName")).trim() || "Bayul Official";
-  const retailPrice = Number(values.get("retailPrice"));
+  const priceBtn = Math.round(Number(values.get("priceBtn")) * 100) / 100;
+  const mrpBtn = Math.round(Number(values.get("mrpBtn")) * 100) / 100;
+  const gstRate = Math.round(Number(values.get("gstRate")) * 100) / 100;
+  const taxIncludedInPrice = values.get("taxIncludedInPrice") === "on";
+  if (!Number.isFinite(priceBtn) || priceBtn <= 0 || !Number.isFinite(mrpBtn) || mrpBtn <= 0) {
+    setMessage(ui.adminStatus, "Enter valid MRP and selling price values.", "error");
+    return;
+  }
+  if (priceBtn > mrpBtn) {
+    setMessage(ui.adminStatus, "Selling price / priceBtn cannot be greater than MRP.", "error");
+    return;
+  }
+  if (!Number.isFinite(gstRate) || gstRate < 0 || gstRate > 100) {
+    setMessage(ui.adminStatus, "GST rate must be between 0 and 100.", "error");
+    return;
+  }
   const stockQty = Number(values.get("stockQty"));
   const wholesaleValue = String(values.get("wholesalePrice") || "").trim();
   const minWholesaleQty = Number(values.get("minWholesaleQty"));
@@ -609,7 +634,11 @@ async function saveProduct(event) {
     category,
     originDzongkhag: String(values.get("originDzongkhag")),
     unit: String(values.get("unit")),
-    retailPrice,
+    mrpBtn,
+    priceBtn,
+    gstRate,
+    taxIncludedInPrice,
+    retailPrice: priceBtn,
     stockQty,
     minWholesaleQty,
     harvestTag: String(values.get("harvestTag")).trim(),
@@ -617,7 +646,7 @@ async function saveProduct(event) {
     imageUrl: compressedPhoto || String(values.get("imageUrl") || "").trim(),
     isAvailable: editingProductId ? editingProductAvailable : true,
     status: editingProductId && !editingProductAvailable ? "hidden" : "active",
-    price: retailPrice,
+    price: priceBtn,
     stock: stockQty,
     addedBy: "admin",
     wholesalePrice: wholesaleValue ? Number(wholesaleValue) : null
@@ -761,6 +790,18 @@ ui.sellerSelect.addEventListener("change", () => {
 });
 
 ui.categorySelect.addEventListener("change", syncOtherCategoryField);
+function updatePriceSuggestion() {
+  const landed = Number(ui.priceHelperLanded.value) || 0;
+  const logistics = Number(ui.priceHelperLogistics.value) || 0;
+  const suggestion = Math.round((landed + logistics) * 1.10);
+  ui.priceHelperSuggestion.textContent = `Nu. ${suggestion.toLocaleString("en-US")}`;
+  ui.priceHelperSuggestion.dataset.value = String(suggestion);
+}
+ui.priceHelperLanded.addEventListener("input", updatePriceSuggestion);
+ui.priceHelperLogistics.addEventListener("input", updatePriceSuggestion);
+ui.priceHelperUse.addEventListener("click", () => {
+  ui.productForm.elements.priceBtn.value = ui.priceHelperSuggestion.dataset.value || "0";
+});
 ui.productForm.addEventListener("submit", saveProduct);
 ui.cancelProductEdit.addEventListener("click", resetProductForm);
 ui.inventorySearch.addEventListener("input", renderProducts);

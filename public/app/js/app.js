@@ -42,6 +42,7 @@ const cartCloseButton = document.querySelector("#cart-close-button");
 const cartItems = document.querySelector("#cart-items");
 const cartCheckoutForm = document.querySelector("#cart-checkout-form");
 const cartTotal = document.querySelector("#cart-total");
+const cartGstTotal = document.querySelector("#cart-gst-total");
 const placeOrderButton = document.querySelector("#place-order-button");
 const paymentMethodInputs = document.querySelectorAll('[name="paymentMethod"]');
 const bhutanQrPanel = document.querySelector("#bhutan-qr-panel");
@@ -77,6 +78,7 @@ const mobileCartScreen = document.querySelector("#mobile-cart-screen");
 const mobileCartItems = document.querySelector("#mobile-cart-items");
 const mobileCartTotal = document.querySelector("#mobile-cart-total");
 const mobileCartGrandTotal = document.querySelector("#mobile-cart-grand-total");
+const mobileCartGst = document.querySelector("#mobile-cart-gst");
 const mobileCartCheckout = document.querySelector("#mobile-cart-checkout");
 const mobileAccountScreen = document.querySelector("#mobile-account-screen");
 const mobileAccountScreenContent = document.querySelector("#mobile-account-screen-content");
@@ -138,7 +140,8 @@ function firebaseMessage(error) {
 
 function openProductDetails(product, seller) {
   const stock = Number(product.stockQty ?? product.stock ?? 0);
-  const retailPrice = Number(product.retailPrice ?? product.price ?? 0);
+  const priceBtn = Number(product.priceBtn ?? product.retailPrice ?? product.price ?? 0);
+  const mrpBtn = Number(product.mrpBtn ?? priceBtn);
   const wholesalePrice = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
   const minQty = Number(product.minWholesaleQty ?? product.minOrderQty ?? 1);
   const layout = element("div", "buyer-product-details__layout");
@@ -162,7 +165,8 @@ function openProductDetails(product, seller) {
   copy.append(element("p", "buyer-product-details__seller",
     `Seller: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
   const price = element("div", "buyer-product-details__price");
-  price.append(element("strong", "", money(retailPrice)));
+  price.append(element("strong", "", money(priceBtn)));
+  if (mrpBtn > priceBtn) price.append(element("span", "", `MRP ${money(mrpBtn)}`));
   if (wholesalePrice != null) {
     price.append(element("span", "", `Wholesale ${money(wholesalePrice)} · minimum order ${minQty}`));
   }
@@ -553,7 +557,8 @@ function renderBuyerDashboard() {
     productsGrid.replaceChildren();
     filtered.forEach(({ product }) => {
       const stock = Number(product.stockQty ?? product.stock ?? 0);
-      const retailPrice = Number(product.retailPrice ?? product.price ?? 0);
+      const priceBtn = Number(product.priceBtn ?? product.retailPrice ?? product.price ?? 0);
+      const mrpBtn = Number(product.mrpBtn ?? priceBtn);
       const wholesalePrice = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
       const minQty = Number(product.minWholesaleQty ?? product.minOrderQty ?? 1);
       const seller = sellerProfiles.get(product.sellerId) || {
@@ -587,7 +592,8 @@ function renderBuyerDashboard() {
       body.append(element("h3", "", product.name || "Untitled product"));
       body.append(element("p", "buyer-seller-name", `Seller: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
       const prices = element("div", "buyer-price-block");
-      prices.append(element("strong", "", money(retailPrice)));
+      prices.append(element("strong", "", money(priceBtn)));
+      if (mrpBtn > priceBtn) prices.append(element("span", "", `MRP ${money(mrpBtn)}`));
       if (wholesalePrice != null) {
         prices.append(element("span", "", `Wholesale ${money(wholesalePrice)} · min order ${minQty}`));
       }
@@ -670,7 +676,7 @@ function renderBuyerDashboard() {
 }
 
 function effectiveUnitPrice(product, quantity) {
-  const retail = Number(product.retailPrice ?? product.price ?? 0);
+  const retail = Number(product.priceBtn ?? product.retailPrice ?? product.price ?? 0);
   const wholesale = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
   const minQty = Number(product.minWholesaleQty ?? product.minOrderQty ?? 1);
   if (wholesale != null && quantity >= minQty) return wholesale;
@@ -713,11 +719,20 @@ function renderCart() {
     mobileCartItems.replaceChildren();
   }
   let cartSubtotal = 0;
+  let cartGstAmount = 0;
+  let cartPayableTotal = 0;
   buyerCart.forEach((item, productId) => {
     const { product, quantity } = item;
     const unitPrice = effectiveUnitPrice(product, quantity);
     const lineTotal = Math.round(unitPrice * quantity * 100) / 100;
     cartSubtotal += lineTotal;
+    const gstRate = Math.max(0, Number(product.gstRate) || 0);
+    const taxIncludedInPrice = product.taxIncludedInPrice !== false;
+    const itemGstAmount = Math.round(lineTotal * (taxIncludedInPrice
+      ? gstRate / (100 + gstRate)
+      : gstRate / 100) * 100) / 100;
+    cartGstAmount += itemGstAmount;
+    cartPayableTotal += taxIncludedInPrice ? lineTotal : lineTotal + itemGstAmount;
     if (!buyerCart.size) return;
     const createRow = () => {
       const row = element("article", "buyer-cart-item");
@@ -732,7 +747,12 @@ function renderCart() {
     }
     const copy = element("div", "buyer-cart-copy");
     copy.append(element("h4", "", product.name || "Product"));
-    copy.append(element("p", "", `${money(unitPrice)} each${unitPrice !== Number(product.retailPrice ?? product.price) ? " · Wholesale" : ""}`));
+    const priceBtn = Number(product.priceBtn ?? product.retailPrice ?? product.price ?? 0);
+    const mrpBtn = Number(product.mrpBtn ?? priceBtn);
+    const priceCopy = element("p", "", `${money(unitPrice)} each${unitPrice !== priceBtn ? " · Wholesale" : ""}`);
+    if (unitPrice !== priceBtn) priceCopy.append(element("br"), element("span", "", `priceBtn ${money(priceBtn)} each`));
+    if (mrpBtn > priceBtn) priceCopy.append(element("br"), element("span", "", `MRP ${money(mrpBtn)}`));
+    copy.append(priceCopy);
     const controls = element("div", "buyer-cart-controls");
     const qty = document.createElement("input");
     qty.type = "number";
@@ -761,12 +781,16 @@ function renderCart() {
     mobileCartItems.append(createRow());
   });
   cartSubtotal = Math.round(cartSubtotal * 100) / 100;
-  cartTotal.textContent = money(cartSubtotal);
+  cartGstAmount = Math.round(cartGstAmount * 100) / 100;
+  cartPayableTotal = Math.round(cartPayableTotal * 100) / 100;
+  cartTotal.textContent = money(cartPayableTotal);
+  cartGstTotal.textContent = money(cartGstAmount);
   mobileCartTotal.textContent = money(cartSubtotal);
-  mobileCartGrandTotal.textContent = money(cartSubtotal);
+  mobileCartGst.textContent = money(cartGstAmount);
+  mobileCartGrandTotal.textContent = money(cartPayableTotal);
   mobileCartCheckout.disabled = buyerCart.size === 0;
-  qrOrderTotal.textContent = money(cartSubtotal);
-  qrOrderTotal.dataset.amount = cartSubtotal.toFixed(2);
+  qrOrderTotal.textContent = money(cartPayableTotal);
+  qrOrderTotal.dataset.amount = cartPayableTotal.toFixed(2);
   placeOrderButton.disabled = buyerCart.size === 0;
 }
 
@@ -840,6 +864,13 @@ async function placeBuyerCartOrder(event) {
           }
           const unitPrice = effectiveUnitPrice(fresh, item.quantity);
           const lineTotal = Math.round(unitPrice * item.quantity * 100) / 100;
+          const priceBtn = Number(fresh.priceBtn ?? fresh.retailPrice ?? fresh.price ?? unitPrice);
+          const mrpBtn = Number(fresh.mrpBtn ?? priceBtn);
+          const gstRate = Math.max(0, Number(fresh.gstRate) || 0);
+          const taxIncludedInPrice = fresh.taxIncludedInPrice !== false;
+          const gstAmountBtn = Math.round(lineTotal * (taxIncludedInPrice
+            ? gstRate / (100 + gstRate)
+            : gstRate / 100) * 100) / 100;
           subtotal += lineTotal;
           const nextStock = stock - item.quantity;
           transaction.update(productRef, {
@@ -853,10 +884,25 @@ async function placeBuyerCartOrder(event) {
             quantity: item.quantity,
             unit: fresh.unit || "",
             unitPrice,
-            subtotal: lineTotal
+            subtotal: lineTotal,
+            mrpBtn,
+            priceBtn,
+            gstRate,
+            taxIncludedInPrice,
+            gstAmountBtn
           });
         }
         subtotal = Math.round(subtotal * 100) / 100;
+        const orderMrpBtn = Math.round(orderItems.reduce((sum, item) =>
+          sum + item.mrpBtn * item.quantity, 0) * 100) / 100;
+        const orderGstAmountBtn = Math.round(orderItems.reduce((sum, item) =>
+          sum + item.gstAmountBtn, 0) * 100) / 100;
+        const payableTotalBtn = Math.round((subtotal + orderItems.reduce((sum, item) =>
+          sum + (item.taxIncludedInPrice ? 0 : item.gstAmountBtn), 0)) * 100) / 100;
+        const orderGstRate = subtotal > 0
+          ? Math.round(orderItems.reduce((sum, item) =>
+            sum + item.gstRate * item.subtotal, 0) / subtotal * 100) / 100
+          : 0;
         transaction.set(orderRef, {
           buyerId: currentUser.uid,
           buyerName: currentProfile.fullName || "",
@@ -870,15 +916,20 @@ async function placeBuyerCartOrder(event) {
           items: orderItems,
           quantity: orderItems.reduce((sum, item) => sum + item.quantity, 0),
           subtotal,
+          payableTotalBtn,
+          mrpBtn: orderMrpBtn,
+          priceBtn: subtotal,
+          gstRate: orderGstRate,
+          gstAmountBtn: orderGstAmountBtn,
           paymentMethod,
           paymentStatus: paymentMethod === "bhutan_qr" ? "pending_verification" : "unpaid",
           paymentBank,
           journalNumber,
           commissionRate: 0.10,
-          platformFeeBtn: subtotal * 0.10,
-          sellerPayoutBtn: subtotal * 0.90,
-          platformFee: subtotal * 0.1,
-          sellerPayout: subtotal * 0.9,
+          platformFeeBtn: Math.round(subtotal * 0.10 * 100) / 100,
+          sellerPayoutBtn: Math.round(subtotal * 0.90 * 100) / 100,
+          platformFee: Math.round(subtotal * 0.1 * 100) / 100,
+          sellerPayout: Math.round(subtotal * 0.9 * 100) / 100,
           status: "pending",
           createdAt: serverTimestamp()
         });
