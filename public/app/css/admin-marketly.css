@@ -68,6 +68,17 @@ body.marketplace-app {
   letter-spacing: .04em;
 }
 
+.admin-tabs::after {
+  content: "ADMIN PANEL";
+  position: absolute;
+  top: 54px;
+  left: 26px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
 .admin-tab {
   appearance: none;
   width: 100%;
@@ -102,7 +113,7 @@ body.marketplace-app {
   grid-column: 2;
   grid-row: 1;
   display: block;
-  height: 96px;
+  height: 64px;
   margin: 0;
   padding: 0;
   border-bottom: 1px solid var(--border);
@@ -129,18 +140,7 @@ body.marketplace-app {
 .admin-header > div:first-child { position: static; }
 .admin-header .app-eyebrow,
 .admin-header > div:first-child p:last-child { display: none; }
-.admin-header h1 {
-  position: absolute;
-  top: 64px;
-  left: 32px;
-  margin: 0;
-  color: var(--text);
-  font-family: inherit;
-  font-size: 32px;
-  font-weight: 750;
-  line-height: 32px;
-  letter-spacing: -.02em;
-}
+.admin-header h1 { display: none; }
 
 .admin-header-actions {
   position: absolute;
@@ -346,12 +346,25 @@ body.marketplace-app {
     border-bottom: 1px solid var(--border);
   }
   .admin-tabs::before { display: none; }
+  .admin-tabs::after { display: none; }
   .admin-tab { width: auto; min-width: 110px; text-align: center; }
   .admin-header,
   .admin-status,
   .admin-panel-section { grid-column: 1; }
+  .admin-header { height: 96px; }
   .admin-header::before { padding: 0 16px; }
-  .admin-header h1 { left: 16px; }
+  .admin-header h1 {
+    position: absolute;
+    top: 64px;
+    left: 16px;
+    display: block;
+    margin: 0;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: 750;
+    line-height: 32px;
+  }
   .admin-header-actions { right: 16px; }
   .admin-panel-section { padding: 24px 16px; }
   .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
