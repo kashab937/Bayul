@@ -163,7 +163,8 @@
 
     <section id="products-panel" class="admin-panel-section" role="tabpanel" hidden>
       <div class="admin-products-layout">
-      <article class="admin-product-form-panel">
+      <article id="addProductCard" class="admin-product-form-panel">
+        <button id="close-add-product" class="admin-drawer-close" type="button" aria-label="Close add product">&times;</button>
         <h3 id="admin-product-form-title">Add New Organic Product</h3>
         <p>Publish directly to the Bayul marketplace.</p>
         <form id="product-form" class="admin-form-grid">
@@ -282,6 +283,7 @@
       <article class="admin-inventory-panel">
         <div class="admin-inventory-head">
           <div><h3>All Products Inventory</h3><p>Live marketplace listings from Firestore.</p></div>
+          <button id="add-product-button" class="app-button" type="button">+ Add product</button>
           <span id="admin-active-count" class="admin-active-count">0 active listings</span>
         </div>
         <input id="admin-inventory-search" class="admin-inventory-search" type="search" placeholder="Search products..." aria-label="Search products">

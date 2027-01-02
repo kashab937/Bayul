@@ -205,9 +205,52 @@ body.marketplace-app {
 .admin-inventory-panel > p { color: var(--muted); }
 
 .admin-products-layout {
-  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
+.admin-product-form-panel { display: none; }
+.admin-product-form-panel.is-open,
+.admin-product-form-panel[data-open="true"],
+#addProductCard.is-open,
+#addProductCard[data-open="true"] {
+  display: block;
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(520px, 100vw);
+  height: 100vh;
+  margin: 0;
+  z-index: 60;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  border-radius: 16px 0 0 16px;
+  box-shadow: -12px 0 32px rgba(16,24,40,.14);
+  padding: 24px;
+}
+body.add-product-open::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(16,24,40,.35);
+  backdrop-filter: blur(2px);
+}
+.admin-drawer-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 24px;
+  line-height: 1;
+}
+.admin-drawer-close + h3 { padding-right: 42px; }
 .admin-product-form-panel,
 .admin-inventory-panel { padding: 24px; }
 .admin-form-grid { gap: 14px; }

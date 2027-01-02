@@ -68,6 +68,9 @@ const ui = {
   productFormTitle: document.querySelector("#admin-product-form-title"),
   saveProductButton: document.querySelector("#save-product-button"),
   cancelProductEdit: document.querySelector("#cancel-product-edit"),
+  addProductButton: document.querySelector("#add-product-button"),
+  closeAddProduct: document.querySelector("#close-add-product"),
+  addProductCard: document.querySelector("#addProductCard"),
   sellerList: document.querySelector("#seller-list"),
   orderList: document.querySelector("#order-list")
 };
@@ -369,6 +372,7 @@ function resetProductForm() {
   ui.productFormTitle.textContent = "Add New Organic Product";
   ui.saveProductButton.textContent = "Publish Product to Marketplace";
   ui.cancelProductEdit.hidden = true;
+  closeProductDrawer();
 }
 
 function populateProductForm(product) {
@@ -411,6 +415,17 @@ function populateProductForm(product) {
   ui.cancelProductEdit.hidden = false;
   showImagePreview(product.imageUrl || "");
   document.querySelector("#products-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  openProductDrawer();
+}
+
+function openProductDrawer() {
+  ui.addProductCard.classList.add("is-open");
+  document.body.classList.add("add-product-open");
+}
+
+function closeProductDrawer() {
+  ui.addProductCard.classList.remove("is-open");
+  document.body.classList.remove("add-product-open");
 }
 
 function syncBulkFields() {
@@ -891,6 +906,16 @@ ui.productImageUrl.addEventListener("input", () => {
 });
 
 ui.productForm.addEventListener("submit", saveProduct);
+ui.addProductButton.addEventListener("click", () => {
+  resetProductForm();
+  openProductDrawer();
+});
+ui.closeAddProduct.addEventListener("click", closeProductDrawer);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && ui.addProductCard.classList.contains("is-open")) {
+    closeProductDrawer();
+  }
+});
 ui.bulkEnabled.addEventListener("change", syncBulkFields);
 ui.paymentMethod.addEventListener("change", syncPaymentQrField);
 ui.paymentQrFile.addEventListener("change", () => {
