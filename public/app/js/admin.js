@@ -40,6 +40,10 @@ const ui = {
   recentOrders: document.querySelector("#recent-orders"),
   recentSellers: document.querySelector("#recent-sellers"),
   productForm: document.querySelector("#product-form"),
+  bulkOption: document.querySelector("#bulk-option"),
+  bulkEnabled: document.querySelector("#bulk-enabled"),
+  bulkMinQty: document.querySelector("#bulk-min-qty"),
+  bulkUnitPriceBtn: document.querySelector("#bulk-unit-price"),
   producerName: document.querySelector("#producer-name"),
   paymentMethod: document.querySelector("#payment-method"),
   paymentQrField: document.querySelector("#payment-qr-field"),
@@ -351,6 +355,9 @@ function resetProductForm() {
   ui.productForm.elements.taxIncludedInPrice.checked = true;
   ui.productForm.elements.gstRate.value = "0";
   ui.productForm.elements.isAvailable.checked = true;
+  ui.bulkEnabled.checked = false;
+  ui.bulkOption.open = false;
+  syncBulkFields();
   ui.paymentMethod.value = "bhutan_qr_cod";
   existingPaymentQrUrl = "";
   selectedPaymentQrFile = null;
@@ -388,6 +395,11 @@ function populateProductForm(product) {
   ui.productForm.elements.unit.value = product.unit || "";
   const legacyPrice = product.retailPrice ?? product.price ?? "";
   ui.productForm.elements.mrpBtn.value = product.mrpBtn ?? product.priceBtn ?? legacyPrice;
+  ui.bulkEnabled.checked = product.bulkEnabled === true;
+  ui.bulkMinQty.value = product.bulkMinQty ?? "";
+  ui.bulkUnitPriceBtn.value = product.bulkUnitPriceBtn ?? "";
+  ui.bulkOption.open = product.bulkEnabled === true;
+  syncBulkFields();
   ui.productForm.elements.gstRate.value = product.gstRate ?? 0;
   ui.productForm.elements.taxIncludedInPrice.checked = product.taxIncludedInPrice !== false;
   ui.productForm.elements.isAvailable.checked = editingProductAvailable;
@@ -399,6 +411,18 @@ function populateProductForm(product) {
   ui.cancelProductEdit.hidden = false;
   showImagePreview(product.imageUrl || "");
   document.querySelector("#products-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function syncBulkFields() {
+  const enabled = ui.bulkEnabled.checked;
+  ui.bulkMinQty.disabled = !enabled;
+  ui.bulkUnitPriceBtn.disabled = !enabled;
+  ui.bulkMinQty.required = enabled;
+  ui.bulkUnitPriceBtn.required = enabled;
+  if (!enabled) {
+    ui.bulkMinQty.setCustomValidity("");
+    ui.bulkUnitPriceBtn.setCustomValidity("");
+  }
 }
 
 function syncPaymentQrField() {
@@ -492,7 +516,7 @@ function renderOrders() {
     const fee = order.platformFee != null ? Number(order.platformFee) : subtotal * 0.1;
     const seller = sellerMap.get(order.sellerId);
     const sellerName = order.sellerName || seller?.businessName || seller?.fullName || order.sellerId || "Unknown";
-    const orderType = order.orderType || order.pricingMode || "Retail";
+    const orderType = order.orderType || order.pricingMode || "retail";
     const statusSelect = document.createElement("select");
     ["pending", "confirmed", "dispatched", "delivered", "cancelled"].forEach((status) => {
       const option = createElement("option", "", status.charAt(0).toUpperCase() + status.slice(1));
@@ -516,11 +540,17 @@ function renderOrders() {
         statusSelect.disabled = false;
       }
     });
+    const typeCell = document.createElement("td");
+    if (String(orderType).toLowerCase() === "bulk") {
+      typeCell.append(createElement("span", "admin-bulk-pill", "BULK"));
+    } else {
+      typeCell.textContent = "Retail";
+    }
     const cells = [
       createElement("td", "", order.id),
       createElement("td", "", order.buyerName || order.buyerEmail || order.buyerId || "Unknown"),
       createElement("td", "", sellerName),
-      createElement("td", "", orderType),
+      typeCell,
       createElement("td", "", formatMoney(subtotal)),
       createElement("td", "", formatMoney(payout)),
       createElement("td", "", formatMoney(fee))
@@ -651,12 +681,27 @@ async function saveProduct(event) {
   const priceBtn = mrpBtn;
   const gstRate = Math.round(Number(values.get("gstRate")) * 100) / 100;
   const taxIncludedInPrice = values.get("taxIncludedInPrice") === "on";
+  const bulkEnabled = values.get("bulkEnabled") === "on";
+  const bulkMinQty = bulkEnabled ? Number(values.get("bulkMinQty")) : null;
+  const bulkUnitPriceBtn = bulkEnabled ? Math.round(Number(values.get("bulkUnitPriceBtn")) * 100) / 100 : null;
   if (!Number.isFinite(mrpBtn) || mrpBtn <= 0) {
     setMessage(ui.adminStatus, "Enter a valid MRP value.", "error");
     return;
   }
   if (!Number.isFinite(gstRate) || gstRate < 0 || gstRate > 100) {
     setMessage(ui.adminStatus, "GST rate must be between 0 and 100.", "error");
+    return;
+  }
+  if (bulkEnabled && (!Number.isInteger(bulkMinQty) || bulkMinQty < 1)) {
+    setMessage(ui.adminStatus, "Bulk minimum qty must be a whole number of 1 or more.", "error");
+    return;
+  }
+  if (bulkEnabled && (!Number.isFinite(bulkUnitPriceBtn) || bulkUnitPriceBtn <= 0)) {
+    setMessage(ui.adminStatus, "Enter a valid bulk unit price.", "error");
+    return;
+  }
+  if (bulkEnabled && bulkUnitPriceBtn > mrpBtn) {
+    setMessage(ui.adminStatus, "Bulk unit price cannot exceed MRP.", "error");
     return;
   }
   const sellerId = auth.currentUser?.uid;
@@ -700,6 +745,9 @@ async function saveProduct(event) {
     taxIncludedInPrice,
     retailPrice: priceBtn,
     stockQty: 9999,
+    bulkEnabled,
+    bulkMinQty,
+    bulkUnitPriceBtn,
     harvestTag: String(values.get("harvestTag")).trim(),
     description: String(values.get("description")).trim(),
     imageUrl: compressedPhoto || String(values.get("imageUrl") || "").trim(),
@@ -843,6 +891,7 @@ ui.productImageUrl.addEventListener("input", () => {
 });
 
 ui.productForm.addEventListener("submit", saveProduct);
+ui.bulkEnabled.addEventListener("change", syncBulkFields);
 ui.paymentMethod.addEventListener("change", syncPaymentQrField);
 ui.paymentQrFile.addEventListener("change", () => {
   const file = ui.paymentQrFile.files?.[0];

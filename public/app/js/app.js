@@ -730,6 +730,11 @@ function renderBuyerDashboard() {
 
 function effectiveUnitPrice(product, quantity) {
   const retail = Number(product.priceBtn ?? product.retailPrice ?? product.price ?? 0);
+  const bulkMinQty = Number(product.bulkMinQty ?? 0);
+  const bulkUnitPrice = product.bulkEnabled === true && quantity >= bulkMinQty
+    ? Number(product.bulkUnitPriceBtn ?? 0)
+    : null;
+  if (bulkUnitPrice != null && bulkUnitPrice > 0) return bulkUnitPrice;
   const wholesale = product.wholesalePrice != null ? Number(product.wholesalePrice) : null;
   const minQty = Number(product.minWholesaleQty ?? product.minOrderQty ?? 1);
   if (wholesale != null && quantity >= minQty) return wholesale;
@@ -811,7 +816,11 @@ function renderCart() {
     copy.append(element("h4", "", product.name || "Product"));
     const priceBtn = Number(product.priceBtn ?? product.retailPrice ?? product.price ?? 0);
     const mrpBtn = Number(product.mrpBtn ?? priceBtn);
-    const priceCopy = element("p", "", `${money(unitPrice)} each${unitPrice !== priceBtn ? " · Wholesale" : ""}`);
+    const bulkApplied = product.bulkEnabled === true && quantity >= Number(product.bulkMinQty ?? 0);
+    const priceCopy = element("p", "", `${money(unitPrice)} each${bulkApplied ? "" : unitPrice !== priceBtn ? " · Wholesale" : ""}`);
+    if (bulkApplied) {
+      priceCopy.append(element("br"), element("span", "bayul-bulk-badge", "Bulk Rate Applied"));
+    }
     if (unitPrice !== priceBtn) priceCopy.append(element("br"), element("span", "", `priceBtn ${money(priceBtn)} each`));
     if (mrpBtn > priceBtn) priceCopy.append(element("br"), element("span", "", `MRP ${money(mrpBtn)}`));
     copy.append(priceCopy);
@@ -850,6 +859,7 @@ function renderCart() {
     } else thumb.append(element("span", "", "Bayul"));
     const copy = element("div", "bayul-cart-item-copy");
     copy.append(element("strong", "", product.name || "Product"), element("span", "", `${money(unitPrice)} each`), element("span", "", `Line total ${money(lineTotal)}`));
+    if (bulkApplied) copy.append(element("span", "bayul-bulk-badge", "Bulk Rate Applied"));
     const stepper = element("div", "bayul-cart-stepper");
     const minus = element("button", "", "−"); minus.type = "button";
     const qtyText = element("b", "", String(quantity));
@@ -883,6 +893,11 @@ function renderCart() {
   const deliveryLocation = document.querySelector("#cart-delivery-location");
   if (deliveryName) deliveryName.textContent = currentProfile?.fullName || currentUser?.email || "Bayul Buyer";
   if (deliveryLocation) deliveryLocation.textContent = `${currentProfile?.dzongkhagOrCity || "Dzongkhag"} · ${currentProfile?.phone || "Phone"}`;
+  const checkoutBulkBadge = document.querySelector("#checkout-bulk-badge");
+  if (checkoutBulkBadge) {
+    checkoutBulkBadge.hidden = ![...buyerCart.values()].some(({ product, quantity }) =>
+      product.bulkEnabled === true && quantity >= Number(product.bulkMinQty ?? 0));
+  }
   qrOrderTotal.textContent = money(cartPayableTotal);
   qrOrderTotal.dataset.amount = cartPayableTotal.toFixed(2);
   placeOrderButton.disabled = buyerCart.size === 0;
@@ -970,6 +985,7 @@ async function placeCheckoutOrder(method) {
       let subtotal = 0;
       let gstAmount = 0;
       let excludedGst = 0;
+      let orderHasBulk = false;
       for (const item of buyerCart.values()) {
         const productRef = doc(db, "products", item.product.id);
         const snapshot = await transaction.get(productRef);
@@ -978,6 +994,8 @@ async function placeCheckoutOrder(method) {
         const stock = Number(fresh.stockQty ?? fresh.stock ?? 0);
         if (fresh.isAvailable !== true || stock < item.quantity) throw new Error(`${fresh.name || "A product"} does not have enough stock.`);
         const unitPrice = effectiveUnitPrice(fresh, item.quantity);
+        const bulkApplied = fresh.bulkEnabled === true && item.quantity >= Number(fresh.bulkMinQty ?? 0);
+        if (bulkApplied) orderHasBulk = true;
         const lineTotal = Math.round(unitPrice * item.quantity * 100) / 100;
         const priceBtn = Number(fresh.priceBtn ?? fresh.retailPrice ?? fresh.price ?? unitPrice);
         const mrpBtn = Number(fresh.mrpBtn ?? priceBtn);
@@ -995,6 +1013,8 @@ async function placeCheckoutOrder(method) {
           priceBtn,
           qty: item.quantity,
           unitPrice,
+          unitPriceBtn: unitPrice,
+          bulkMinQty: fresh.bulkEnabled === true ? Number(fresh.bulkMinQty ?? 0) : null,
           subtotal: lineTotal,
           sellerId: fresh.sellerId || item.product.sellerId || ""
         });
@@ -1010,6 +1030,7 @@ async function placeCheckoutOrder(method) {
         deliveryDzongkhag: dzongkhag,
         deliveryAddress: address,
         items: orderItems,
+        orderType: orderHasBulk ? "bulk" : "retail",
         subtotalBtn: subtotal,
         deliveryFeeBtn: 0,
         gstAmountBtn: gstAmount,
@@ -1088,6 +1109,7 @@ async function placeBuyerCartOrder(event) {
       for (const [sellerId, items] of groups) {
         const orderRef = doc(collection(db, "orders"));
         let subtotal = 0;
+        let orderHasBulk = false;
         const orderItems = [];
         for (const item of items) {
           const productRef = doc(db, "products", item.product.id);
@@ -1099,6 +1121,8 @@ async function placeBuyerCartOrder(event) {
             throw new Error(`${fresh.name || "A product"} does not have enough stock.`);
           }
           const unitPrice = effectiveUnitPrice(fresh, item.quantity);
+          const bulkApplied = fresh.bulkEnabled === true && item.quantity >= Number(fresh.bulkMinQty ?? 0);
+          if (bulkApplied) orderHasBulk = true;
           const lineTotal = Math.round(unitPrice * item.quantity * 100) / 100;
           const priceBtn = Number(fresh.priceBtn ?? fresh.retailPrice ?? fresh.price ?? unitPrice);
           const mrpBtn = Number(fresh.mrpBtn ?? priceBtn);
@@ -1120,6 +1144,8 @@ async function placeBuyerCartOrder(event) {
             quantity: item.quantity,
             unit: fresh.unit || "",
             unitPrice,
+            unitPriceBtn: unitPrice,
+            bulkMinQty: fresh.bulkEnabled === true ? Number(fresh.bulkMinQty ?? 0) : null,
             subtotal: lineTotal,
             mrpBtn,
             priceBtn,
@@ -1150,6 +1176,7 @@ async function placeBuyerCartOrder(event) {
           fulfillmentMethod,
           sellerId,
           items: orderItems,
+          orderType: orderHasBulk ? "bulk" : "retail",
           quantity: orderItems.reduce((sum, item) => sum + item.quantity, 0),
           subtotal,
           payableTotalBtn,
