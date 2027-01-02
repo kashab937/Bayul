@@ -88,6 +88,25 @@ const mobileAccountScreenLogout = document.querySelector("#mobile-account-screen
 const mobileCategoryScreen = document.querySelector("#mobile-category-screen");
 const mobileCategorySearch = document.querySelector("#mobile-category-search");
 const mobileCategoryGrid = document.querySelector("#mobile-category-grid");
+const checkoutScreen = document.querySelector("#checkout-screen");
+const checkoutStep1 = document.querySelector("#checkout-step-1");
+const checkoutStep2 = document.querySelector("#checkout-step-2");
+const checkoutStep3 = document.querySelector("#checkout-step-3");
+const checkoutStepLabel = document.querySelector("#checkout-step-label");
+const checkoutProgress = document.querySelector("#checkout-progress");
+const checkoutOrderTotal = document.querySelector("#checkout-order-total");
+const checkoutItemsCount = document.querySelector("#checkout-items-count");
+const checkoutContinue = document.querySelector("#checkout-continue");
+const checkoutTransferTotal = document.querySelector("#checkout-transfer-total");
+const checkoutNextDetails = document.querySelector("#checkout-next-details");
+const checkoutPlaceOrder = document.querySelector("#checkout-place-order");
+const checkoutBank = document.querySelector("#checkout-bank");
+const checkoutJournal = document.querySelector("#checkout-journal");
+const checkoutScreenshot = document.querySelector("#checkout-screenshot");
+const checkoutScreenshotPreview = document.querySelector("#checkout-screenshot-preview");
+const checkoutScreenshotStatus = document.querySelector("#checkout-screenshot-status");
+const orderConfirmationDialog = document.querySelector("#order-confirmation-dialog");
+const orderConfirmationId = document.querySelector("#order-confirmation-id");
 
 let currentUser = null;
 let currentProfile = null;
@@ -97,6 +116,8 @@ const subscriptions = [];
 let buyerCart = new Map();
 let pendingAuthAction = null;
 let paymentScreenshotUrl = "";
+let checkoutScreenshotUrl = "";
+let checkoutAmount = 0;
 
 function setMessage(element, message, kind) {
   element.textContent = message;
@@ -222,7 +243,8 @@ function setMobileTab(tab) {
   mobileCartScreen.hidden = tab !== "cart";
   mobileAccountScreen.hidden = tab !== "account";
   mobileCategoryScreen.hidden = tab !== "category";
-  mobileTabTitle.textContent = tab === "cart" ? "My Cart" : tab === "account" ? "Account" : tab === "category" ? "Browse Categories" : "Home";
+  const cartCount = [...buyerCart.values()].reduce((sum, item) => sum + item.quantity, 0);
+  mobileTabTitle.textContent = tab === "cart" ? `My Cart (${cartCount} items)` : tab === "account" ? "Account" : tab === "category" ? "Browse Categories" : "Home";
   if (tab === "account") renderMobileAccount();
   if (tab === "category") renderMobileCategories();
 }
@@ -269,20 +291,19 @@ function renderMobileAccount() {
     return;
   }
   const profile = element("div", "mobile-account-profile");
-  const avatar = element("div", "mobile-account-avatar", (currentProfile?.fullName || currentUser.email || "B").charAt(0).toUpperCase());
+  const fullName = currentProfile?.fullName || currentUser.email || "Bayul";
+  const initials = fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase();
+  const avatar = element("div", "mobile-account-avatar", initials || "B");
   const copy = element("div");
   copy.append(
     element("strong", "", currentProfile?.fullName || currentUser.email || "Bayul account"),
     element("span", "", currentProfile?.email || currentUser.email || ""),
+    element("span", "", currentProfile?.phone || "Phone not provided"),
     element("small", "", "Verified Buyer")
   );
   profile.append(avatar, copy);
   const stats = element("div", "mobile-account-stats");
-  stats.append(
-    element("div", "", "0"),
-    element("div", "", "0"),
-    element("div", "", "0")
-  );
+  stats.append(element("div", "", "0"), element("div", "", "0"), element("div", "", "0"));
   stats.children[0].append(element("span", "", "Active Orders"));
   stats.children[1].append(element("span", "", "Past Orders"));
   stats.children[2].append(element("span", "", "Saved Items"));
@@ -292,9 +313,21 @@ function renderMobileAccount() {
   ordersButton.addEventListener("click", () => {
     mobileAccountOrders.hidden = !mobileAccountOrders.hidden;
   });
-  const addressButton = element("button", "", "Delivery Address");
+  const addressButton = element("button", "", "Delivery Addresses");
   addressButton.type = "button";
-  addressButton.addEventListener("click", () => setMobileTab("home"));
+  addressButton.addEventListener("click", async () => {
+    const dzongkhag = window.prompt("Default Dzongkhag", currentProfile?.dzongkhagOrCity || "");
+    if (dzongkhag === null) return;
+    const address = window.prompt("Default delivery address", currentProfile?.deliveryAddress || "");
+    if (address === null) return;
+    currentProfile.dzongkhagOrCity = dzongkhag.trim();
+    currentProfile.deliveryAddress = address.trim();
+    await updateDoc(doc(db, "users", currentUser.uid), {
+      dzongkhagOrCity: dzongkhag.trim(),
+      deliveryAddress: address.trim()
+    });
+    renderMobileAccount();
+  });
   const paymentButton = element("button", "", "Saved Payment Methods / Banking");
   paymentButton.type = "button";
   paymentButton.addEventListener("click", () => setMobileTab("cart"));
@@ -306,18 +339,42 @@ function renderMobileAccount() {
   helpButton.addEventListener("click", () => window.location.href = "mailto:hello@bayul.bt");
   menu.append(ordersButton, addressButton, paymentButton, sellerButton, helpButton);
   mobileAccountScreenContent.replaceChildren(profile, stats, menu);
+  const activeStat = stats.children[0];
+  const pastStat = stats.children[1];
+  const savedStat = stats.children[2];
+  watch(query(collection(db, "orders"), where("buyerId", "==", currentUser.uid)), (orders) => {
+    activeStat.firstChild.textContent = String(orders.filter((order) => !["delivered", "cancelled"].includes(order.status || "pending")).length);
+    pastStat.firstChild.textContent = String(orders.filter((order) => ["delivered", "cancelled"].includes(order.status || "pending")).length);
+  });
+  watch(query(collection(db, "saved_items"), where("buyerId", "==", currentUser.uid)), (items) => {
+    savedStat.firstChild.textContent = String(items.length);
+  });
 }
 
 function renderMobileCategories(search = "") {
   const categories = ["All", ...PRODUCT_CATEGORIES];
   const term = search.trim().toLowerCase();
   mobileCategoryGrid.replaceChildren();
+  const counts = new Map();
+  watch(collection(db, "products"), (products) => {
+    counts.clear();
+    products.filter((product) => product.isAvailable !== false).forEach((product) => {
+      const category = product.category || "Other";
+      counts.set(category, (counts.get(category) || 0) + 1);
+    });
+    mobileCategoryGrid.querySelectorAll(".mobile-category-card").forEach((card) => {
+      const category = card.dataset.category;
+      const count = category === "All" ? products.filter((product) => product.isAvailable !== false).length : counts.get(category) || 0;
+      card.querySelector("small").textContent = `${count} products`;
+    });
+  });
   categories.filter((category) => category.toLowerCase().includes(term)).forEach((category) => {
     const button = element("button", "mobile-category-card");
     button.type = "button";
+    button.dataset.category = category;
     button.append(element("span", "", category === "All" ? "All" : category.charAt(0)));
     button.append(element("strong", "", category === "All" ? "All Organic Products" : category));
-    button.append(element("small", "", category === "All" ? "Browse everything" : "Explore products"));
+    button.append(element("small", "", "Loading products..."));
     button.addEventListener("click", () => {
       window.dispatchEvent(new CustomEvent("bayul-category-change", { detail: { category } }));
       document.querySelectorAll(".header-category-links [data-category]").forEach((item) => {
@@ -602,23 +659,13 @@ function renderBuyerDashboard() {
       const actions = element("div", "buyer-card-actions");
       actions.addEventListener("click", (event) => event.stopPropagation());
       actions.addEventListener("keydown", (event) => event.stopPropagation());
-      const quantityLabel = element("label", "buyer-quantity");
-      quantityLabel.append(element("span", "", "Qty"));
-      const quantity = document.createElement("input");
-      quantity.type = "number";
-      quantity.min = "1";
-      quantity.step = "1";
-      quantity.max = String(Math.max(1, stock));
-      quantity.value = "1";
-      quantityLabel.append(quantity);
       const add = element("button", "app-button", "Add to Cart");
       add.type = "button";
       add.disabled = stock < 1;
       add.addEventListener("click", () => {
-        const requested = Math.max(1, Math.min(stock, Number(quantity.value) || 1));
-        addProductToCart(product, requested);
+        addProductToCart(product, 1);
       });
-      actions.append(quantityLabel, add);
+      actions.append(add);
       body.append(actions);
       card.append(image, body);
       productsGrid.append(card);
@@ -713,7 +760,16 @@ function renderCart() {
   updateBuyerCartCount();
   if (!buyerCart.size) {
     cartItems.replaceChildren(element("p", "buyer-cart-empty", "Your cart is empty."));
-    mobileCartItems.replaceChildren(element("p", "buyer-cart-empty", "Your cart is empty."));
+    const empty = element("div", "buyer-cart-empty");
+    empty.append(element("p", "", "Your cart is empty."));
+    const browse = element("button", "app-button", "Browse Products");
+    browse.type = "button";
+    browse.addEventListener("click", () => {
+      setMobileTab("home");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    empty.append(browse);
+    mobileCartItems.replaceChildren(empty);
   } else {
     cartItems.replaceChildren();
     mobileCartItems.replaceChildren();
@@ -778,7 +834,28 @@ function renderCart() {
       return row;
     };
     cartItems.append(createRow());
-    mobileCartItems.append(createRow());
+    const mobileRow = element("article", "bayul-cart-item");
+    const thumb = element("div");
+    if (product.imageUrl) {
+      const image = document.createElement("img");
+      image.src = product.imageUrl;
+      image.alt = product.name || "Product";
+      thumb.append(image);
+    } else thumb.append(element("span", "", "Bayul"));
+    const copy = element("div", "bayul-cart-item-copy");
+    copy.append(element("strong", "", product.name || "Product"), element("span", "", `${money(unitPrice)} each`), element("span", "", `Line total ${money(lineTotal)}`));
+    const stepper = element("div", "bayul-cart-stepper");
+    const minus = element("button", "", "−"); minus.type = "button";
+    const qtyText = element("b", "", String(quantity));
+    const plus = element("button", "", "+"); plus.type = "button";
+    const stock = Number(product.stockQty ?? product.stock ?? 1);
+    minus.addEventListener("click", () => { const next = Math.max(1, quantity - 1); buyerCart.set(productId, { product, quantity: next }); renderCart(); });
+    plus.addEventListener("click", () => { const next = Math.min(stock, quantity + 1); buyerCart.set(productId, { product, quantity: next }); renderCart(); });
+    const remove = element("button", "bayul-cart-remove", "×"); remove.type = "button"; remove.addEventListener("click", () => { buyerCart.delete(productId); renderCart(); });
+    stepper.append(minus, qtyText, plus, remove);
+    copy.append(stepper);
+    mobileRow.append(thumb, copy, element("strong", "", money(lineTotal)));
+    mobileCartItems.append(mobileRow);
   });
   cartSubtotal = Math.round(cartSubtotal * 100) / 100;
   cartGstAmount = Math.round(cartGstAmount * 100) / 100;
@@ -789,6 +866,17 @@ function renderCart() {
   mobileCartGst.textContent = money(cartGstAmount);
   mobileCartGrandTotal.textContent = money(cartPayableTotal);
   mobileCartCheckout.disabled = buyerCart.size === 0;
+  mobileCartCheckout.textContent = `Proceed to Checkout (${money(cartPayableTotal)})`;
+  checkoutAmount = cartPayableTotal;
+  checkoutOrderTotal.textContent = money(cartPayableTotal);
+  checkoutItemsCount.textContent = String([...buyerCart.values()].reduce((sum, item) => sum + item.quantity, 0));
+  checkoutContinue.textContent = `Continue to Payment • ${money(cartPayableTotal)}`;
+  checkoutTransferTotal.textContent = money(cartPayableTotal);
+  checkoutPlaceOrder.textContent = `Place Order & Pay ${money(cartPayableTotal)}`;
+  const deliveryName = document.querySelector("#cart-delivery-name");
+  const deliveryLocation = document.querySelector("#cart-delivery-location");
+  if (deliveryName) deliveryName.textContent = currentProfile?.fullName || currentUser?.email || "Bayul Buyer";
+  if (deliveryLocation) deliveryLocation.textContent = `${currentProfile?.dzongkhagOrCity || "Dzongkhag"} · ${currentProfile?.phone || "Phone"}`;
   qrOrderTotal.textContent = money(cartPayableTotal);
   qrOrderTotal.dataset.amount = cartPayableTotal.toFixed(2);
   placeOrderButton.disabled = buyerCart.size === 0;
@@ -804,6 +892,112 @@ function syncPaymentMethod() {
   paymentScreenshotInput.disabled = !isQr;
   paymentBankInput.required = isQr;
   journalNumberInput.required = isQr;
+}
+
+function showCheckoutStep(step) {
+  checkoutStep1.hidden = step !== 1;
+  checkoutStep2.hidden = step !== 2;
+  checkoutStep3.hidden = step !== 3;
+  checkoutStepLabel.textContent = `Step ${step} of 3`;
+  checkoutProgress.textContent = step === 1 ? "● ○ ○" : step === 2 ? "● ● ○" : "● ● ●";
+  if (step === 3) {
+    document.querySelector("#checkout-summary-strip").textContent = `Total: ${money(checkoutAmount)} • Verified via Bhutan QR`;
+  }
+}
+
+async function placeCheckoutOrder(method) {
+  if (!currentUser || !buyerCart.size) return;
+  const dzongkhag = currentProfile?.dzongkhagOrCity || "";
+  const address = currentProfile?.deliveryAddress || "";
+  const phone = currentProfile?.phone || "";
+  if (!dzongkhag || !address || !phone) {
+    setMessage(workspaceMessage, "Add your phone, Dzongkhag, and delivery address in the Cart delivery editor.", "error");
+    return;
+  }
+  const bank = method === "bhutan_qr" ? checkoutBank.value.trim() : null;
+  const journal = method === "bhutan_qr" ? checkoutJournal.value.trim() : null;
+  if (method === "bhutan_qr" && (!bank || !journal)) {
+    setMessage(workspaceMessage, "Select the bank app and enter your Journal / Reference Number.", "error");
+    return;
+  }
+  checkoutPlaceOrder.disabled = true;
+  try {
+    const orderId = await runTransaction(db, async (transaction) => {
+      const orderRef = doc(collection(db, "orders"));
+      const orderItems = [];
+      let subtotal = 0;
+      let gstAmount = 0;
+      let excludedGst = 0;
+      for (const item of buyerCart.values()) {
+        const productRef = doc(db, "products", item.product.id);
+        const snapshot = await transaction.get(productRef);
+        if (!snapshot.exists()) throw new Error(`${item.product.name || "A product"} is no longer available.`);
+        const fresh = snapshot.data();
+        const stock = Number(fresh.stockQty ?? fresh.stock ?? 0);
+        if (fresh.isAvailable !== true || stock < item.quantity) throw new Error(`${fresh.name || "A product"} does not have enough stock.`);
+        const unitPrice = effectiveUnitPrice(fresh, item.quantity);
+        const lineTotal = Math.round(unitPrice * item.quantity * 100) / 100;
+        const priceBtn = Number(fresh.priceBtn ?? fresh.retailPrice ?? fresh.price ?? unitPrice);
+        const mrpBtn = Number(fresh.mrpBtn ?? priceBtn);
+        const gstRate = Math.max(0, Number(fresh.gstRate) || 0);
+        const taxIncluded = fresh.taxIncludedInPrice !== false;
+        const itemGst = Math.round(lineTotal * (taxIncluded ? gstRate / (100 + gstRate) : gstRate / 100) * 100) / 100;
+        subtotal += lineTotal;
+        gstAmount += itemGst;
+        if (!taxIncluded) excludedGst += itemGst;
+        transaction.update(productRef, { stock: stock - item.quantity, stockQty: stock - item.quantity, lastOrderId: orderRef.id });
+        orderItems.push({
+          productId: item.product.id,
+          productName: fresh.name || item.product.name || "Product",
+          mrpBtn,
+          priceBtn,
+          qty: item.quantity,
+          unitPrice,
+          subtotal: lineTotal,
+          sellerId: fresh.sellerId || item.product.sellerId || ""
+        });
+      }
+      subtotal = Math.round(subtotal * 100) / 100;
+      gstAmount = Math.round(gstAmount * 100) / 100;
+      const total = Math.round((subtotal + excludedGst) * 100) / 100;
+      const platformFee = Math.round(subtotal * 0.10 * 100) / 100;
+      transaction.set(orderRef, {
+        buyerId: currentUser.uid,
+        buyerName: currentProfile?.fullName || currentUser.email || "",
+        buyerPhone: phone,
+        deliveryDzongkhag: dzongkhag,
+        deliveryAddress: address,
+        items: orderItems,
+        subtotalBtn: subtotal,
+        deliveryFeeBtn: 0,
+        gstAmountBtn: gstAmount,
+        totalBtn: total,
+        paymentMethod: method,
+        paymentStatus: method === "bhutan_qr" ? "pending_verification" : "unpaid",
+        paymentBank: bank,
+        journalNumber: journal,
+        commissionRate: 0.10,
+        platformFeeBtn: platformFee,
+        sellerPayoutBtn: Math.round((subtotal - platformFee) * 100) / 100,
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+      return orderRef.id;
+    });
+    buyerCart = new Map();
+    renderCart();
+    closeCart();
+    checkoutScreen.hidden = true;
+    setMobileTab("home");
+    orderConfirmationId.textContent = `Order ID: ${orderId}`;
+    document.querySelector("#order-confirmation-dialog p strong").textContent = method === "cod" ? "COD Unpaid" : "Awaiting Payment Verification";
+    orderConfirmationDialog.showModal();
+  } catch (error) {
+    console.error("Could not place checkout order.", error);
+    setMessage(workspaceMessage, firebaseMessage(error), "error");
+  } finally {
+    checkoutPlaceOrder.disabled = false;
+  }
 }
 
 function showQrImageFallback() {
@@ -1824,7 +2018,92 @@ mobileBottomNav.addEventListener("click", (event) => {
   }
 });
 mobileTabBack.addEventListener("click", () => setMobileTab("home"));
-mobileCartCheckout.addEventListener("click", openCart);
+mobileTabBack.addEventListener("click", () => {
+  if (!checkoutScreen.hidden) {
+    checkoutScreen.hidden = true;
+    setMobileTab("cart");
+  }
+});
+mobileCartCheckout.addEventListener("click", () => {
+  if (!buyerCart.size) return;
+  setMobileTab("home");
+  document.body.classList.add("mobile-tab-active");
+  mobileTabScreen.hidden = false;
+  document.querySelector(".app-header").hidden = true;
+  document.querySelector(".app-main").hidden = true;
+  mobileCartScreen.hidden = true;
+  mobileAccountScreen.hidden = true;
+  mobileCategoryScreen.hidden = true;
+  checkoutScreen.hidden = false;
+  mobileTabTitle.textContent = "Secure Checkout";
+  mobileTabBack.setAttribute("aria-label", "Back to Cart");
+  showCheckoutStep(1);
+});
+document.querySelector("#cart-delivery-edit").addEventListener("click", () => {
+  const editor = document.querySelector("#cart-delivery-editor");
+  editor.hidden = !editor.hidden;
+  document.querySelector("#cart-delivery-dzongkhag").value = currentProfile?.dzongkhagOrCity || "";
+  document.querySelector("#cart-delivery-address").value = currentProfile?.deliveryAddress || "";
+  document.querySelector("#cart-delivery-phone").value = currentProfile?.phone || "";
+});
+document.querySelector("#cart-delivery-save").addEventListener("click", async () => {
+  const dzongkhag = document.querySelector("#cart-delivery-dzongkhag").value.trim();
+  const address = document.querySelector("#cart-delivery-address").value.trim();
+  const phone = document.querySelector("#cart-delivery-phone").value.trim();
+  if (!dzongkhag || !address || !phone) {
+    setMessage(workspaceMessage, "Enter the Dzongkhag, delivery address, and phone.", "error");
+    return;
+  }
+  currentProfile.dzongkhagOrCity = dzongkhag;
+  currentProfile.deliveryAddress = address;
+  currentProfile.phone = phone;
+  await updateDoc(doc(db, "users", currentUser.uid), {
+    dzongkhagOrCity: dzongkhag,
+    deliveryAddress: address,
+    phone
+  });
+  document.querySelector("#cart-delivery-editor").hidden = true;
+  renderCart();
+});
+checkoutContinue.addEventListener("click", () => {
+  const method = document.querySelector('[name="checkoutPayment"]:checked')?.value || "bhutan_qr";
+  if (method === "cod") placeCheckoutOrder("cod");
+  else showCheckoutStep(2);
+});
+checkoutNextDetails.addEventListener("click", () => showCheckoutStep(3));
+checkoutPlaceOrder.addEventListener("click", () => placeCheckoutOrder("bhutan_qr"));
+document.querySelector("#checkout-copy-amount").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(checkoutAmount.toFixed(2));
+  document.querySelector("#checkout-copy-amount").textContent = "Copied";
+});
+document.querySelector("#checkout-qr-image").addEventListener("error", () => {
+  document.querySelector("#checkout-qr-image").hidden = true;
+  document.querySelector("#checkout-qr-fallback").hidden = false;
+});
+checkoutScreenshot.addEventListener("change", () => {
+  const file = checkoutScreenshot.files?.[0];
+  if (checkoutScreenshotUrl) URL.revokeObjectURL(checkoutScreenshotUrl);
+  checkoutScreenshotUrl = "";
+  checkoutScreenshotPreview.hidden = true;
+  checkoutScreenshotStatus.textContent = "";
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    checkoutScreenshot.setCustomValidity("Please select an image file.");
+    checkoutScreenshotStatus.textContent = "Please select an image file.";
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    checkoutScreenshot.setCustomValidity("The screenshot must be under 2MB.");
+    checkoutScreenshotStatus.textContent = "The screenshot must be under 2MB.";
+    return;
+  }
+  checkoutScreenshot.setCustomValidity("");
+  checkoutScreenshotUrl = URL.createObjectURL(file);
+  checkoutScreenshotPreview.src = checkoutScreenshotUrl;
+  checkoutScreenshotPreview.hidden = false;
+  checkoutScreenshotStatus.textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
+});
+document.querySelector("#order-confirmation-close").addEventListener("click", () => orderConfirmationDialog.close());
 mobileCategorySearch.addEventListener("input", () => renderMobileCategories(mobileCategorySearch.value));
 mobileAccountScreenLogout.addEventListener("click", () => {
   setMobileTab("home");

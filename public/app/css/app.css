@@ -1401,6 +1401,80 @@
     gap: 10px 14px;
     padding: 12px 16px;
   }
+
+  /* Bayul orange glassmorphism theme */
+  .marketplace-app { background: #fff8f1; }
+  .app-header {
+    padding-top: env(safe-area-inset-top);
+    background: linear-gradient(115deg, rgba(200,90,34,.96), rgba(217,119,54,.88));
+    box-shadow: 0 8px 26px rgba(200,90,34,.18);
+    backdrop-filter: blur(16px);
+  }
+  .header-secondary { background: rgba(217,119,54,.72); }
+  .app-brand { gap: 7px; color: #fff; }
+  .bayul-wordmark { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 800; letter-spacing: -.04em; }
+  .bayul-peaks { width: 34px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+  .header-search { border: 1px solid rgba(255,255,255,.7); border-radius: 999px; background: rgba(255,255,255,.94); }
+  .header-search button { display: none; }
+  .header-category-links button { border-radius: 999px; }
+  .app-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .buyer-product-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .buyer-price-block strong { display: block; color: #c85a22; }
+  .buyer-price-block strong::before { content: "Selling Price (Nu.) "; font-size: 9px; color: #75645c; }
+  .buyer-price-block span { text-decoration: line-through; }
+  .buyer-card-actions { display: block; }
+  .buyer-card-actions .app-button { width: 100%; min-height: 38px; }
+  .mobile-bottom-nav { background: rgba(255,248,241,.96); backdrop-filter: blur(14px); }
+  .mobile-bottom-nav__item.is-active { color: #c85a22; }
+  .bayul-cart-tab { padding: 12px; background: #fff8f1; }
+  .bayul-cart-delivery { display: flex; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(120,70,40,.08); }
+  .bayul-cart-delivery > div { display: grid; gap: 3px; }
+  .bayul-cart-delivery small, .bayul-cart-delivery span { color: #75645c; font-size: 11px; }
+  .bayul-cart-delivery button, .bayul-cart-delivery-editor button { border: 0; background: transparent; color: #c85a22; font-weight: 800; }
+  .bayul-cart-delivery-editor { display: grid; gap: 8px; margin: 10px 0; padding: 12px; border-radius: 12px; background: #fff; }
+  .bayul-cart-delivery-editor input { min-height: 38px; padding: 8px; border: 1px solid #ead7c9; border-radius: 8px; }
+  .bayul-cart-item { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; padding: 12px; border-radius: 14px; background: #fff; box-shadow: 0 6px 20px rgba(120,70,40,.07); }
+  .bayul-cart-item img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; }
+  .bayul-cart-item-copy { display: grid; align-content: start; gap: 4px; }
+  .bayul-cart-item-copy strong { font-size: 13px; }
+  .bayul-cart-item-copy span { color: #75645c; font-size: 11px; }
+  .bayul-cart-stepper { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .bayul-cart-stepper button, .bayul-cart-remove { width: 30px; height: 30px; border: 1px solid #ead7c9; border-radius: 50%; background: #fff8f1; color: #c85a22; font-weight: 800; }
+  .bayul-cart-remove { border: 0; color: #9a3a12; }
+  .bayul-order-summary { display: grid; gap: 9px; margin-top: 12px; padding: 14px; border-radius: 14px; background: #fff; }
+  .bayul-order-summary > div { display: flex; justify-content: space-between; gap: 10px; }
+  .bayul-order-summary__total { padding-top: 10px; border-top: 1px solid #ead7c9; }
+  .bayul-sticky-cta { position: sticky; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 5; width: 100%; min-height: 48px; margin-top: 14px; border: 0; border-radius: 999px; background: #c85a22; color: #fff; font: inherit; font-weight: 800; box-shadow: 0 8px 24px rgba(200,90,34,.28); }
+  .bayul-checkout { background: #fff8f1; }
+  .bayul-step-progress { display: flex; justify-content: space-between; margin-bottom: 16px; color: #75645c; font-size: 12px; }
+  .bayul-payment-card { display: flex; gap: 10px; margin-top: 10px; padding: 14px; border: 1px solid #ead7c9; border-radius: 14px; background: #fff; }
+  .bayul-payment-card:has(input:checked) { border-color: #c85a22; background: #fff4ea; }
+  .bayul-payment-card.is-disabled { opacity: .55; }
+  .bayul-payment-card span { display: grid; gap: 4px; }
+  .bayul-payment-card small { color: #75645c; }
+  .bayul-transfer-total { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; border-radius: 14px; background: #fff; }
+  .bayul-transfer-total button { border: 0; background: transparent; color: #c85a22; font-weight: 800; }
+  .bayul-qr-box { display: grid; min-height: 220px; place-items: center; margin-top: 12px; padding: 12px; border-radius: 14px; background: #fff; }
+  .bayul-qr-box img { max-width: 100%; max-height: 240px; object-fit: contain; }
+  .bayul-qr-box > div { display: grid; justify-items: center; gap: 8px; color: #c85a22; }
+  .bayul-qr-box svg { width: 90px; }
+  .bayul-qr-label { color: #75645c; font-size: 11px; text-align: center; }
+  .bayul-instructions { display: grid; gap: 8px; padding-left: 22px; }
+  .bayul-secondary-button { display: block; padding: 12px; border: 1px solid #c85a22; border-radius: 999px; color: #c85a22; text-align: center; text-decoration: none; }
+  .bayul-summary-strip { padding: 14px; border-radius: 12px; background: #fff4ea; color: #8f2806; font-weight: 800; }
+  .bayul-field { display: grid; gap: 6px; margin-top: 12px; font-size: 12px; font-weight: 800; }
+  .bayul-field input, .bayul-field select { min-height: 44px; padding: 8px; border: 1px solid #ead7c9; border-radius: 8px; background: #fff; font: inherit; }
+  .bayul-info-note { padding: 12px; border-radius: 10px; background: #edf6e8; color: #487536; font-size: 11px; }
+  .bayul-confirmation { width: min(90vw, 420px); padding: 24px; border: 0; border-radius: 16px; background: #fff8f1; text-align: center; }
+  .bayul-confirmation button { width: 100%; min-height: 44px; border: 0; border-radius: 999px; background: #c85a22; color: #fff; font-weight: 800; }
+  @media (max-width: 768px) {
+    .app-main { width: 100%; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
+    .buyer-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+    .buyer-product-image { height: 130px; object-fit: cover; }
+    .buyer-product-image img { object-fit: cover; }
+    .header-top { padding-top: calc(12px + env(safe-area-inset-top)); }
+    .mobile-tab-screen__header { background: linear-gradient(115deg,#c85a22,#d97736); padding-top: env(safe-area-inset-top); }
+  }
   .header-location { order: 2; }
   .header-search {
     order: 3;

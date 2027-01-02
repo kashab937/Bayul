@@ -15,7 +15,11 @@
   <header class="app-header">
     <div class="header-top">
       <a class="app-brand" href="./index.html" aria-label="Bayul marketplace home">
-        <img src="../logo.jpg" alt="Bayul">
+        <span class="bayul-wordmark">bayul</span>
+        <svg class="bayul-peaks" viewBox="0 0 54 30" aria-hidden="true">
+          <path d="M2 27 18 7l8 11 7-14 19 23H2Z"/>
+          <path d="M18 7l4 7 4-3 4 7"/>
+        </svg>
       </a>
       <div class="header-location">
         <label for="header-location-select">Delivering to</label>
@@ -174,15 +178,25 @@
       <h1 id="mobile-tab-title">Bayul</h1>
       <span aria-hidden="true"></span>
     </header>
-    <div id="mobile-cart-screen" class="mobile-tab-panel" hidden>
-      <div id="mobile-cart-items" class="mobile-cart-items"></div>
-      <div class="mobile-cart-summary">
-        <div><span>Items Total</span><strong id="mobile-cart-total">Nu. 0.00</strong></div>
-        <div><span>GST</span><strong id="mobile-cart-gst">Nu. 0.00</strong></div>
-        <div><span>Delivery</span><strong>Calculated at checkout</strong></div>
-        <div class="mobile-cart-summary__total"><span>Total</span><strong id="mobile-cart-grand-total">Nu. 0.00</strong></div>
-        <button id="mobile-cart-checkout" class="app-button" type="button">Proceed to Checkout</button>
+    <div id="mobile-cart-screen" class="mobile-tab-panel bayul-cart-tab" hidden>
+      <div class="bayul-cart-delivery">
+        <div><small>Deliver to:</small><strong id="cart-delivery-name">Bayul Buyer</strong><span id="cart-delivery-location">Dzongkhag · Phone</span></div>
+        <button id="cart-delivery-edit" type="button">Edit</button>
       </div>
+      <div id="cart-delivery-editor" class="bayul-cart-delivery-editor" hidden>
+        <input id="cart-delivery-dzongkhag" aria-label="Delivery Dzongkhag" maxlength="80">
+        <input id="cart-delivery-address" aria-label="Delivery address" maxlength="180">
+        <input id="cart-delivery-phone" aria-label="Phone number" maxlength="40">
+        <button id="cart-delivery-save" type="button">Save delivery</button>
+      </div>
+      <div id="mobile-cart-items" class="mobile-cart-items"></div>
+      <div class="mobile-cart-summary bayul-order-summary">
+        <div><span>Items Total (Nu.)</span><strong id="mobile-cart-total">Nu. 0.00</strong></div>
+        <div><span>Delivery (Nu.)</span><strong>Nu. 0.00</strong></div>
+        <div><span>GST (Nu.)</span><strong id="mobile-cart-gst">Nu. 0.00</strong></div>
+        <div class="mobile-cart-summary__total"><span>Total (Nu.)</span><strong id="mobile-cart-grand-total">Nu. 0.00</strong></div>
+      </div>
+      <button id="mobile-cart-checkout" class="bayul-sticky-cta" type="button">Proceed to Checkout (Nu. 0.00)</button>
     </div>
     <div id="mobile-account-screen" class="mobile-tab-panel" hidden>
       <div id="mobile-account-screen-content"></div>
@@ -199,7 +213,36 @@
       </label>
       <div id="mobile-category-grid" class="mobile-category-grid"></div>
     </div>
+    <div id="checkout-screen" class="mobile-tab-panel bayul-checkout" hidden>
+      <div class="bayul-step-progress"><span id="checkout-step-label">Step 1 of 3</span><b id="checkout-progress">● ○ ○</b></div>
+      <section id="checkout-step-1">
+        <h2>Select Payment Method</h2>
+        <div class="bayul-order-summary"><div><span>Order Total</span><strong id="checkout-order-total">Nu. 0.00</strong></div><div><span>Items</span><strong id="checkout-items-count">0</strong></div><div><span>Delivery</span><strong>Nu. 0.00</strong></div></div>
+        <label class="bayul-payment-card"><input type="radio" name="checkoutPayment" value="bhutan_qr" checked><span><strong>Scan & Pay via Bhutan QR</strong><small>mBoB, mPay, ePay, TPAY, Druk PNB, DK Bank</small></span></label>
+        <label class="bayul-payment-card"><input type="radio" name="checkoutPayment" value="cod"><span><strong>Cash on Delivery (COD)</strong><small>Pay in cash upon delivery.</small></span></label>
+        <label class="bayul-payment-card is-disabled"><input type="radio" disabled><span><strong>Card Payment (RMA / Debit)</strong><small>Coming Soon</small></span></label>
+        <button id="checkout-continue" class="bayul-sticky-cta" type="button">Continue to Payment • Nu. 0.00</button>
+      </section>
+      <section id="checkout-step-2" hidden>
+        <div class="bayul-transfer-total">Transfer Exactly: <strong id="checkout-transfer-total">Nu. 0.00</strong><button id="checkout-copy-amount" type="button">Copy Amount</button></div>
+        <div class="bayul-qr-box"><img id="checkout-qr-image" src="./assets/bayul-bhutan-qr.png" alt="Bayul Bhutan QR"><div id="checkout-qr-fallback" hidden><svg viewBox="0 0 120 120"><rect x="10" y="10" width="100" height="100" rx="12" fill="none" stroke="currentColor" stroke-width="4"/><path d="M30 30h22v22H30zm38 0h22v22H68zM30 68h22v22H30zm38 0h22v22H68z" fill="currentColor"/></svg><span>Bayul Bhutan QR placeholder</span></div></div>
+        <p class="bayul-qr-label">Bayul Marketplace • Royal Monetary Authority of Bhutan QR</p>
+        <ol class="bayul-instructions"><li>Scan QR or save to gallery</li><li>Open your bank app and pay the exact amount</li><li>Note your Journal / Ref No.</li></ol>
+        <a id="checkout-save-qr" class="bayul-secondary-button" href="./assets/bayul-bhutan-qr.png" download="bayul-bhutan-qr.png">Save QR to Photos</a>
+        <button id="checkout-next-details" class="bayul-sticky-cta" type="button">Next: Enter Transfer Details</button>
+      </section>
+      <section id="checkout-step-3" hidden>
+        <div class="bayul-summary-strip" id="checkout-summary-strip">Total: Nu. 0.00 • Verified via Bhutan QR</div>
+        <label class="bayul-field">Select Bank App Used<select id="checkout-bank" required><option value="">Select bank app</option><option>mBoB (Bank of Bhutan)</option><option>mPay (BNB)</option><option>ePay (TashiCell/T Bank)</option><option>TPAY</option><option>Druk PNB</option><option>DK Bank</option><option>Other</option></select></label>
+        <label class="bayul-field">Journal / Reference Number<input id="checkout-journal" maxlength="80" required></label>
+        <label class="bayul-field">Upload Payment Screenshot <small>(optional, max 2MB)</small><input id="checkout-screenshot" type="file" accept="image/*"></label>
+        <div id="checkout-screenshot-status"></div><img id="checkout-screenshot-preview" alt="Payment screenshot preview" hidden>
+        <p class="bayul-info-note">Bayul Admin will verify your transfer and notify you instantly.</p>
+        <button id="checkout-place-order" class="bayul-sticky-cta" type="button">Place Order & Pay Nu. 0.00</button>
+      </section>
+    </div>
   </section>
+  <dialog id="order-confirmation-dialog" class="bayul-confirmation"><h2>Order placed</h2><p id="order-confirmation-id"></p><p>Status: <strong>Awaiting Payment Verification</strong></p><button id="order-confirmation-close" type="button">Done</button></dialog>
   <dialog id="mobile-category-dialog" class="mobile-category-dialog" aria-labelledby="mobile-category-title">
     <div class="mobile-sheet-head">
       <h2 id="mobile-category-title">Choose Category</h2>
