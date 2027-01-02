@@ -816,6 +816,17 @@ ui.loginForm.addEventListener("submit", async (event) => {
   }
 });
 
+document.querySelector(".password-toggle")?.addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  const input = document.querySelector("#admin-password");
+  const showing = input.type === "text";
+  input.type = showing ? "password" : "text";
+  button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+  button.setAttribute("aria-pressed", String(!showing));
+  button.querySelector(".eye-open").hidden = !showing;
+  button.querySelector(".eye-off").hidden = showing;
+});
+
 ui.logoutButton.addEventListener("click", async () => {
   ui.logoutButton.disabled = true;
   accessDeniedMessage = "";

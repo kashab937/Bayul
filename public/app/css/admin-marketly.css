@@ -81,6 +81,41 @@ body.marketplace-app:has(#auth-view:not([hidden])) {
   box-shadow: 0 0 0 2px #0b7a5b;
 }
 
+.password-field {
+  position: relative;
+  display: block;
+}
+.password-field input {
+  padding-right: 44px;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #667085;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.password-toggle:hover,
+.password-toggle:focus-visible { color: #0b7a5b; }
+.password-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.password-toggle svg[hidden] { display: none; }
+
 .admin-panel {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
