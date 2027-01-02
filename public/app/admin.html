@@ -171,6 +171,26 @@
             <input id="product-name" name="name" type="text" maxlength="160" required>
           </div>
           <div class="app-field">
+            <label for="producer-name">Producer Name</label>
+            <input id="producer-name" name="producerName" type="text" maxlength="160" required>
+          </div>
+          <div class="app-field">
+            <label for="payment-method">Payment Method</label>
+            <select id="payment-method" name="paymentMethod" required>
+              <option value="bhutan_qr">Bhutan QR</option>
+              <option value="cod">Cash on Delivery (COD)</option>
+              <option value="bhutan_qr_cod" selected>Bhutan QR + COD</option>
+            </select>
+          </div>
+          <div id="payment-qr-field" class="app-field span-two">
+            <label for="payment-qr-file">QR Code Screenshot <small>required for QR payments, max 2MB</small></label>
+            <input id="payment-qr-file" name="paymentQrFile" type="file" accept="image/*">
+            <small id="payment-qr-status" aria-live="polite"></small>
+            <div id="payment-qr-preview-wrap" class="admin-image-preview" hidden>
+              <img id="payment-qr-preview" alt="Payment QR code preview">
+            </div>
+          </div>
+          <div class="app-field">
             <label for="product-category">Category</label>
             <select id="product-category" name="category" required>
               <option value="">Select category</option>

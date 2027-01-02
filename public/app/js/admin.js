@@ -15,7 +15,13 @@ import {
   serverTimestamp,
   updateDoc
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { auth, db } from "./firebase-config.js";
+import {
+  getDownloadURL,
+  getStorage,
+  ref,
+  uploadBytes
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
+import { app, auth, db } from "./firebase-config.js";
 
 const ui = {
   authView: document.querySelector("#auth-view"),
@@ -34,6 +40,13 @@ const ui = {
   recentOrders: document.querySelector("#recent-orders"),
   recentSellers: document.querySelector("#recent-sellers"),
   productForm: document.querySelector("#product-form"),
+  producerName: document.querySelector("#producer-name"),
+  paymentMethod: document.querySelector("#payment-method"),
+  paymentQrField: document.querySelector("#payment-qr-field"),
+  paymentQrFile: document.querySelector("#payment-qr-file"),
+  paymentQrStatus: document.querySelector("#payment-qr-status"),
+  paymentQrPreviewWrap: document.querySelector("#payment-qr-preview-wrap"),
+  paymentQrPreview: document.querySelector("#payment-qr-preview"),
   categorySelect: document.querySelector("#product-category"),
   productPhoto: document.querySelector("#product-photo"),
   productImageUrl: document.querySelector("#product-image-url"),
@@ -64,6 +77,10 @@ let allProducts = [];
 let sellerProfiles = [];
 let editingProductId = null;
 let editingProductAvailable = true;
+let existingPaymentQrUrl = "";
+let selectedPaymentQrFile = null;
+let paymentQrObjectUrl = "";
+const storage = getStorage(app);
 const cropState = {
   image: null,
   zoom: 1,
@@ -334,6 +351,12 @@ function resetProductForm() {
   ui.productForm.elements.taxIncludedInPrice.checked = true;
   ui.productForm.elements.gstRate.value = "0";
   ui.productForm.elements.isAvailable.checked = true;
+  ui.paymentMethod.value = "bhutan_qr_cod";
+  existingPaymentQrUrl = "";
+  selectedPaymentQrFile = null;
+  ui.paymentQrFile.value = "";
+  ui.paymentQrStatus.textContent = "";
+  syncPaymentQrField();
   compressedPhoto = "";
   showImagePreview("");
   ui.productFormTitle.textContent = "Add New Organic Product";
@@ -346,6 +369,13 @@ function populateProductForm(product) {
   editingProductAvailable = product.isAvailable === true ||
     (product.isAvailable === undefined && product.status === "active");
   ui.productForm.elements.name.value = product.name || "";
+  ui.producerName.value = product.producerName || "";
+  ui.paymentMethod.value = product.paymentMethod || "bhutan_qr_cod";
+  existingPaymentQrUrl = product.paymentQrUrl || "";
+  selectedPaymentQrFile = null;
+  ui.paymentQrFile.value = "";
+  ui.paymentQrStatus.textContent = "";
+  syncPaymentQrField();
   const category = product.category || "";
   const categoryOptionExists = [...ui.categorySelect.options].some((option) => option.value === category);
   if (!categoryOptionExists && category) {
@@ -369,6 +399,57 @@ function populateProductForm(product) {
   ui.cancelProductEdit.hidden = false;
   showImagePreview(product.imageUrl || "");
   document.querySelector("#products-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function syncPaymentQrField() {
+  const qrEnabled = ["bhutan_qr", "bhutan_qr_cod"].includes(ui.paymentMethod.value);
+  ui.paymentQrField.hidden = !qrEnabled;
+  ui.paymentQrFile.required = qrEnabled && !existingPaymentQrUrl;
+  if (!qrEnabled) {
+    ui.paymentQrFile.value = "";
+    selectedPaymentQrFile = null;
+    ui.paymentQrFile.setCustomValidity("");
+    ui.paymentQrStatus.textContent = "";
+    ui.paymentQrPreviewWrap.hidden = true;
+    return;
+  }
+  if (existingPaymentQrUrl && !selectedPaymentQrFile) {
+    ui.paymentQrPreview.src = existingPaymentQrUrl;
+    ui.paymentQrPreviewWrap.hidden = false;
+  }
+}
+
+function showPaymentQrPreview(url) {
+  ui.paymentQrPreview.src = url;
+  ui.paymentQrPreviewWrap.hidden = false;
+}
+
+async function compressQrFallback(file) {
+  const image = await loadImageForCrop(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = 800;
+  canvas.height = 800;
+  const context = canvas.getContext("2d");
+  const scale = Math.min(800 / image.naturalWidth, 800 / image.naturalHeight);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, 800, 800);
+  context.drawImage(image, (800 - width) / 2, (800 - height) / 2, width, height);
+  // MVP fallback: Storage unavailable, so keep the QR as a compact data URL.
+  return canvas.toDataURL("image/jpeg", 0.72);
+}
+
+async function uploadOrCompressPaymentQr(file, sellerId) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9_.-]/g, "-");
+  const storageRef = ref(storage, `payment-qr/${sellerId}/${Date.now()}-${safeName}`);
+  try {
+    await uploadBytes(storageRef, file, { contentType: file.type || "image/jpeg" });
+    return await getDownloadURL(storageRef);
+  } catch (error) {
+    console.warn("Firebase Storage QR upload failed; using compact data URL fallback.", error);
+    return compressQrFallback(file);
+  }
 }
 
 function renderSellers() {
@@ -560,6 +641,12 @@ function applyImageCrop() {
 async function saveProduct(event) {
   event.preventDefault();
   const values = new FormData(ui.productForm);
+  const producerName = String(values.get("producerName")).trim();
+  const paymentMethod = String(values.get("paymentMethod"));
+  if (!producerName) {
+    setMessage(ui.adminStatus, "Enter the producer name.", "error");
+    return;
+  }
   const mrpBtn = Math.round(Number(values.get("mrpBtn")) * 100) / 100;
   const priceBtn = mrpBtn;
   const gstRate = Math.round(Number(values.get("gstRate")) * 100) / 100;
@@ -579,10 +666,31 @@ async function saveProduct(event) {
   }
   const category = String(values.get("category"));
   const isAvailable = values.get("isAvailable") === "on";
+  const qrEnabled = ["bhutan_qr", "bhutan_qr_cod"].includes(paymentMethod);
+  if (qrEnabled && !selectedPaymentQrFile && !existingPaymentQrUrl) {
+    setMessage(ui.adminStatus, "Upload a QR code screenshot for QR-enabled payment.", "error");
+    return;
+  }
+  let paymentQrUrl = qrEnabled ? existingPaymentQrUrl : "";
+  if (qrEnabled && selectedPaymentQrFile) {
+    setBusy(ui.productForm, true);
+    try {
+      paymentQrUrl = await uploadOrCompressPaymentQr(selectedPaymentQrFile, sellerId);
+    } catch (error) {
+      console.error("Could not process the QR code screenshot.", error);
+      setMessage(ui.adminStatus, "The QR code screenshot could not be processed.", "error");
+      setBusy(ui.productForm, false);
+      return;
+    }
+  }
   const payload = {
     name: String(values.get("name")).trim(),
     sellerId,
     sellerName: "Bayul Official",
+    producerName,
+    paymentMethod,
+    paymentQrUrl,
+    paymentQrUpdatedAt: qrEnabled ? serverTimestamp() : null,
     category,
     originDzongkhag: String(values.get("originDzongkhag")),
     unit: String(values.get("unit")),
@@ -735,6 +843,33 @@ ui.productImageUrl.addEventListener("input", () => {
 });
 
 ui.productForm.addEventListener("submit", saveProduct);
+ui.paymentMethod.addEventListener("change", syncPaymentQrField);
+ui.paymentQrFile.addEventListener("change", () => {
+  const file = ui.paymentQrFile.files?.[0];
+  if (paymentQrObjectUrl) URL.revokeObjectURL(paymentQrObjectUrl);
+  paymentQrObjectUrl = "";
+  selectedPaymentQrFile = null;
+  ui.paymentQrFile.setCustomValidity("");
+  ui.paymentQrStatus.textContent = "";
+  if (!file) {
+    syncPaymentQrField();
+    return;
+  }
+  if (!file.type.startsWith("image/")) {
+    ui.paymentQrFile.setCustomValidity("Please select an image file.");
+    ui.paymentQrStatus.textContent = "Please select an image file.";
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    ui.paymentQrFile.setCustomValidity("The QR code screenshot must be under 2MB.");
+    ui.paymentQrStatus.textContent = "The QR code screenshot must be under 2MB.";
+    return;
+  }
+  selectedPaymentQrFile = file;
+  paymentQrObjectUrl = URL.createObjectURL(file);
+  showPaymentQrPreview(paymentQrObjectUrl);
+  ui.paymentQrStatus.textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
+});
 ui.cancelProductEdit.addEventListener("click", resetProductForm);
 ui.inventorySearch.addEventListener("input", renderProducts);
 

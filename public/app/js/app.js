@@ -595,6 +595,7 @@ function renderBuyerDashboard() {
         product.originDzongkhag,
         product.harvestTag,
         product.sellerName,
+        product.producerName,
         seller.businessName,
         seller.fullName,
         product.description
@@ -647,7 +648,8 @@ function renderBuyerDashboard() {
       badges.append(element("span", "buyer-tag-badge", product.harvestTag || "Organic"));
       body.append(badges);
       body.append(element("h3", "", product.name || "Untitled product"));
-      body.append(element("p", "buyer-seller-name", `Seller: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
+      const producer = product.producerName || product.sellerName || "Bayul Official";
+      body.append(element("p", "buyer-seller-name", `Producer: ${producer}`));
       const prices = element("div", "buyer-price-block");
       prices.append(element("strong", "", money(priceBtn)));
       if (mrpBtn > priceBtn) {
@@ -896,6 +898,41 @@ function syncPaymentMethod() {
   paymentScreenshotInput.disabled = !isQr;
   paymentBankInput.required = isQr;
   journalNumberInput.required = isQr;
+}
+
+function configureCheckoutPaymentMethods() {
+    const entries = [...buyerCart.values()].map((item) => item.product);
+    const producerIds = new Set(entries.map((product) =>
+      product.producerName || product.sellerName || product.sellerId || ""));
+    const methods = entries.map((product) => product.paymentMethod || "bhutan_qr_cod");
+    const supportsQr = methods.map((method) => method === "bhutan_qr" || method === "bhutan_qr_cod");
+    const supportsCod = methods.map((method) => method === "cod" || method === "bhutan_qr_cod");
+    const commonQr = supportsQr.every(Boolean);
+    const commonCod = supportsCod.every(Boolean);
+    const qrRadio = document.querySelector('[name="checkoutPayment"][value="bhutan_qr"]');
+    const codRadio = document.querySelector('[name="checkoutPayment"][value="cod"]');
+    const qrCard = qrRadio?.closest(".bayul-payment-card");
+    const codCard = codRadio?.closest(".bayul-payment-card");
+    const allowQr = commonQr || (!commonQr && !commonCod);
+    const allowCod = commonCod;
+    qrRadio.disabled = !allowQr;
+    codRadio.disabled = !allowCod;
+    qrCard?.classList.toggle("is-disabled", !allowQr);
+    codCard?.classList.toggle("is-disabled", !allowCod);
+    if (allowQr && (!qrRadio.checked && !codRadio.checked)) qrRadio.checked = true;
+    if (!allowQr) codRadio.checked = true;
+    if (!allowCod) qrRadio.checked = true;
+    const defaultQr = "./assets/bayul-bhutan-qr.png";
+    const first = entries[0];
+    const qrUrl = producerIds.size > 1 ? defaultQr : (first?.paymentQrUrl || defaultQr);
+    const qrImage = document.querySelector("#checkout-qr-image");
+    const qrFallback = document.querySelector("#checkout-qr-fallback");
+    const saveQr = document.querySelector("#checkout-save-qr");
+    qrImage.hidden = false;
+    qrFallback.hidden = true;
+    qrImage.src = qrUrl;
+    saveQr.href = qrUrl;
+    saveQr.download = "bayul-bhutan-qr.png";
 }
 
 function showCheckoutStep(step) {
@@ -2042,6 +2079,7 @@ mobileCartCheckout.addEventListener("click", () => {
   checkoutScreen.hidden = false;
   mobileTabTitle.textContent = "Secure Checkout";
   mobileTabBack.setAttribute("aria-label", "Back to Cart");
+  configureCheckoutPaymentMethods();
   showCheckoutStep(1);
 });
 document.querySelector("#cart-delivery-edit").addEventListener("click", () => {
