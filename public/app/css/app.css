@@ -3,6 +3,7 @@
   background: #fff8f2;
   color: #38251d;
 }
+.mobile-account-menu button::after { content: "›"; float: right; color: #c85a22; font-size: 22px; line-height: 20px; }
 .app-header {
   position: relative;
   z-index: 20;
@@ -1421,7 +1422,7 @@
   .buyer-product-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
   .buyer-price-block strong { display: block; color: #c85a22; }
   .buyer-price-block strong::before { content: "Selling Price (Nu.) "; font-size: 9px; color: #75645c; }
-  .buyer-price-block span { text-decoration: line-through; }
+  .buyer-price-block span[data-mrp] { text-decoration: line-through; }
   .buyer-card-actions { display: block; }
   .buyer-card-actions .app-button { width: 100%; min-height: 38px; }
   .mobile-bottom-nav { background: rgba(255,248,241,.96); backdrop-filter: blur(14px); }
@@ -1472,7 +1473,7 @@
     .buyer-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
     .buyer-product-image { height: 130px; object-fit: cover; }
     .buyer-product-image img { object-fit: cover; }
-    .header-top { padding-top: calc(12px + env(safe-area-inset-top)); }
+    .header-top { padding-top: 12px; }
     .mobile-tab-screen__header { background: linear-gradient(115deg,#c85a22,#d97736); padding-top: env(safe-area-inset-top); }
   }
   .header-location { order: 2; }

@@ -52,7 +52,7 @@ const qrOrderTotal = document.querySelector("#qr-order-total");
 const copyPaymentAmountButton = document.querySelector("#copy-payment-amount");
 const bhutanQrImage = document.querySelector("#bhutan-qr-image");
 const bhutanQrFallback = document.querySelector("#bhutan-qr-fallback");
-const paymentScreenshotInput = document.queryElementById("payment-screenshot");
+const paymentScreenshotInput = document.getElementById("payment-screenshot");
 const paymentScreenshotStatus = document.querySelector("#payment-screenshot-status");
 const paymentScreenshotPreview = document.querySelector("#payment-screenshot-preview");
 const productDetailsDialog = document.querySelector("#product-details-dialog");
@@ -352,7 +352,7 @@ function renderMobileAccount() {
 }
 
 function renderMobileCategories(search = "") {
-  const categories = ["All", ...PRODUCT_CATEGORIES];
+  const categories = [...PRODUCT_CATEGORIES, "All"];
   const term = search.trim().toLowerCase();
   mobileCategoryGrid.replaceChildren();
   const counts = new Map();
@@ -461,8 +461,8 @@ const DZONGKHAGS = [
 ];
 
 const PRODUCT_CATEGORIES = [
-  "Cordyceps & Herbs",
   "Organic Honey",
+  "Cordyceps & Herbs",
   "Red Rice & Grains",
   "Spices & Tea",
   "Dairy & Cheese",
@@ -650,7 +650,11 @@ function renderBuyerDashboard() {
       body.append(element("p", "buyer-seller-name", `Seller: ${seller.businessName || seller.fullName || product.sellerName || "Bayul Producer"}`));
       const prices = element("div", "buyer-price-block");
       prices.append(element("strong", "", money(priceBtn)));
-      if (mrpBtn > priceBtn) prices.append(element("span", "", `MRP ${money(mrpBtn)}`));
+      if (mrpBtn > priceBtn) {
+        const mrp = element("span", "", `MRP ${money(mrpBtn)}`);
+        mrp.dataset.mrp = "true";
+        prices.append(mrp);
+      }
       if (wholesalePrice != null) {
         prices.append(element("span", "", `Wholesale ${money(wholesalePrice)} · min order ${minQty}`));
       }
@@ -916,6 +920,7 @@ async function placeCheckoutOrder(method) {
   }
   const bank = method === "bhutan_qr" ? checkoutBank.value.trim() : null;
   const journal = method === "bhutan_qr" ? checkoutJournal.value.trim() : null;
+  if (checkoutScreenshot.validity.customError && !checkoutScreenshot.reportValidity()) return;
   if (method === "bhutan_qr" && (!bank || !journal)) {
     setMessage(workspaceMessage, "Select the bank app and enter your Journal / Reference Number.", "error");
     return;
