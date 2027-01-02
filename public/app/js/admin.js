@@ -35,10 +35,6 @@ const ui = {
   recentSellers: document.querySelector("#recent-sellers"),
   productForm: document.querySelector("#product-form"),
   categorySelect: document.querySelector("#product-category"),
-  otherCategoryField: document.querySelector("#other-category-field"),
-  otherCategoryInput: document.querySelector("#other-category-name"),
-  sellerSelect: document.querySelector("#seller-select"),
-  sellerName: document.querySelector("#seller-name"),
   productPhoto: document.querySelector("#product-photo"),
   productImageUrl: document.querySelector("#product-image-url"),
   imagePreviewWrap: document.querySelector("#product-image-preview"),
@@ -55,10 +51,6 @@ const ui = {
   productFormTitle: document.querySelector("#admin-product-form-title"),
   saveProductButton: document.querySelector("#save-product-button"),
   cancelProductEdit: document.querySelector("#cancel-product-edit"),
-  priceHelperLanded: document.querySelector("#price-helper-landed"),
-  priceHelperLogistics: document.querySelector("#price-helper-logistics"),
-  priceHelperSuggestion: document.querySelector("#price-helper-suggestion"),
-  priceHelperUse: document.querySelector("#price-helper-use"),
   sellerList: document.querySelector("#seller-list"),
   orderList: document.querySelector("#order-list")
 };
@@ -162,7 +154,6 @@ function startAdminData() {
     (snapshot) => {
       sellerProfiles = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
       renderOverview();
-      renderSellerOptions();
       renderSellers();
       renderOrders();
     },
@@ -240,22 +231,6 @@ function renderRecentSellers() {
     item.append(details, createElement("div", "admin-meta", formatDate(seller.createdAt)));
     ui.recentSellers.append(item);
   });
-}
-
-function renderSellerOptions() {
-  const selected = ui.sellerSelect.value || currentUser?.uid || "";
-  ui.sellerSelect.replaceChildren();
-  const official = createElement("option", "", "Bayul Official");
-  official.value = currentUser?.uid || "";
-  ui.sellerSelect.append(official);
-  sellerProfiles.forEach((seller) => {
-    if (seller.id === currentUser?.uid) return;
-    const option = createElement("option", "", seller.businessName || seller.fullName || seller.email || "Seller");
-    option.value = seller.id;
-    ui.sellerSelect.append(option);
-  });
-  const optionExists = [...ui.sellerSelect.options].some((option) => option.value === selected);
-  ui.sellerSelect.value = optionExists ? selected : (currentUser?.uid || "");
 }
 
 function renderProducts() {
@@ -358,7 +333,7 @@ function resetProductForm() {
   ui.productForm.reset();
   ui.productForm.elements.taxIncludedInPrice.checked = true;
   ui.productForm.elements.gstRate.value = "0";
-  syncOtherCategoryField();
+  ui.productForm.elements.isAvailable.checked = true;
   compressedPhoto = "";
   showImagePreview("");
   ui.productFormTitle.textContent = "Add New Organic Product";
@@ -371,31 +346,21 @@ function populateProductForm(product) {
   editingProductAvailable = product.isAvailable === true ||
     (product.isAvailable === undefined && product.status === "active");
   ui.productForm.elements.name.value = product.name || "";
-  const sellerId = product.sellerId || currentUser?.uid || "";
-  const sellerOptionExists = [...ui.sellerSelect.options].some((option) => option.value === sellerId);
-  if (!sellerOptionExists) {
-    const option = createElement("option", "", product.sellerName || "Bayul Producer");
-    option.value = sellerId;
-    ui.sellerSelect.append(option);
-  }
-  ui.productForm.elements.sellerId.value = sellerId;
-  ui.productForm.elements.sellerName.value = product.sellerName || "Bayul Official";
   const category = product.category || "";
-  const categoryOptionExists = [...ui.categorySelect.options]
-    .some((option) => option.value === category);
-  ui.categorySelect.value = categoryOptionExists ? category : category ? "Other" : "";
-  ui.otherCategoryInput.value = categoryOptionExists ? "" : category;
-  syncOtherCategoryField();
+  const categoryOptionExists = [...ui.categorySelect.options].some((option) => option.value === category);
+  if (!categoryOptionExists && category) {
+    const option = createElement("option", "", category);
+    option.value = category;
+    ui.categorySelect.append(option);
+  }
+  ui.categorySelect.value = category;
   ui.productForm.elements.originDzongkhag.value = product.originDzongkhag || "";
   ui.productForm.elements.unit.value = product.unit || "";
   const legacyPrice = product.retailPrice ?? product.price ?? "";
-  ui.productForm.elements.priceBtn.value = product.priceBtn ?? legacyPrice;
   ui.productForm.elements.mrpBtn.value = product.mrpBtn ?? product.priceBtn ?? legacyPrice;
   ui.productForm.elements.gstRate.value = product.gstRate ?? 0;
   ui.productForm.elements.taxIncludedInPrice.checked = product.taxIncludedInPrice !== false;
-  ui.productForm.elements.wholesalePrice.value = product.wholesalePrice ?? "";
-  ui.productForm.elements.minWholesaleQty.value = product.minWholesaleQty ?? product.minOrderQty ?? 1;
-  ui.productForm.elements.stockQty.value = product.stockQty ?? product.stock ?? 0;
+  ui.productForm.elements.isAvailable.checked = editingProductAvailable;
   ui.productForm.elements.harvestTag.value = product.harvestTag || "";
   ui.productForm.elements.description.value = product.description || "";
   ui.productForm.elements.imageUrl.value = product.imageUrl || "";
@@ -404,13 +369,6 @@ function populateProductForm(product) {
   ui.cancelProductEdit.hidden = false;
   showImagePreview(product.imageUrl || "");
   document.querySelector("#products-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function syncOtherCategoryField() {
-  const isOther = ui.categorySelect.value === "Other";
-  ui.otherCategoryField.hidden = !isOther;
-  ui.otherCategoryInput.required = isOther;
-  if (!isOther) ui.otherCategoryInput.value = "";
 }
 
 function renderSellers() {
@@ -602,35 +560,29 @@ function applyImageCrop() {
 async function saveProduct(event) {
   event.preventDefault();
   const values = new FormData(ui.productForm);
-  const sellerId = String(values.get("sellerId"));
-  const sellerName = String(values.get("sellerName")).trim() || "Bayul Official";
-  const priceBtn = Math.round(Number(values.get("priceBtn")) * 100) / 100;
   const mrpBtn = Math.round(Number(values.get("mrpBtn")) * 100) / 100;
+  const priceBtn = mrpBtn;
   const gstRate = Math.round(Number(values.get("gstRate")) * 100) / 100;
   const taxIncludedInPrice = values.get("taxIncludedInPrice") === "on";
-  if (!Number.isFinite(priceBtn) || priceBtn <= 0 || !Number.isFinite(mrpBtn) || mrpBtn <= 0) {
-    setMessage(ui.adminStatus, "Enter valid MRP and selling price values.", "error");
-    return;
-  }
-  if (priceBtn > mrpBtn) {
-    setMessage(ui.adminStatus, "Selling price / priceBtn cannot be greater than MRP.", "error");
+  if (!Number.isFinite(mrpBtn) || mrpBtn <= 0) {
+    setMessage(ui.adminStatus, "Enter a valid MRP value.", "error");
     return;
   }
   if (!Number.isFinite(gstRate) || gstRate < 0 || gstRate > 100) {
     setMessage(ui.adminStatus, "GST rate must be between 0 and 100.", "error");
     return;
   }
-  const stockQty = Number(values.get("stockQty"));
-  const wholesaleValue = String(values.get("wholesalePrice") || "").trim();
-  const minWholesaleQty = Number(values.get("minWholesaleQty"));
-  const selectedCategory = String(values.get("category"));
-  const category = selectedCategory === "Other"
-    ? String(values.get("otherCategory")).trim()
-    : selectedCategory;
+  const sellerId = auth.currentUser?.uid;
+  if (!sellerId) {
+    setMessage(ui.adminStatus, "Sign in again before publishing a product.", "error");
+    return;
+  }
+  const category = String(values.get("category"));
+  const isAvailable = values.get("isAvailable") === "on";
   const payload = {
     name: String(values.get("name")).trim(),
     sellerId,
-    sellerName,
+    sellerName: "Bayul Official",
     category,
     originDzongkhag: String(values.get("originDzongkhag")),
     unit: String(values.get("unit")),
@@ -639,17 +591,15 @@ async function saveProduct(event) {
     gstRate,
     taxIncludedInPrice,
     retailPrice: priceBtn,
-    stockQty,
-    minWholesaleQty,
+    stockQty: 9999,
     harvestTag: String(values.get("harvestTag")).trim(),
     description: String(values.get("description")).trim(),
     imageUrl: compressedPhoto || String(values.get("imageUrl") || "").trim(),
-    isAvailable: editingProductId ? editingProductAvailable : true,
-    status: editingProductId && !editingProductAvailable ? "hidden" : "active",
+    isAvailable,
+    status: isAvailable ? "active" : "hidden",
     price: priceBtn,
-    stock: stockQty,
-    addedBy: "admin",
-    wholesalePrice: wholesaleValue ? Number(wholesaleValue) : null
+    stock: 9999,
+    addedBy: "admin"
   };
 
   setBusy(ui.productForm, true);
@@ -784,24 +734,6 @@ ui.productImageUrl.addEventListener("input", () => {
   if (!compressedPhoto) showImagePreview(ui.productImageUrl.value.trim());
 });
 
-ui.sellerSelect.addEventListener("change", () => {
-  const selected = ui.sellerSelect.options[ui.sellerSelect.selectedIndex];
-  ui.sellerName.value = selected?.textContent || "Bayul Official";
-});
-
-ui.categorySelect.addEventListener("change", syncOtherCategoryField);
-function updatePriceSuggestion() {
-  const landed = Number(ui.priceHelperLanded.value) || 0;
-  const logistics = Number(ui.priceHelperLogistics.value) || 0;
-  const suggestion = Math.round((landed + logistics) * 1.10);
-  ui.priceHelperSuggestion.textContent = `Nu. ${suggestion.toLocaleString("en-US")}`;
-  ui.priceHelperSuggestion.dataset.value = String(suggestion);
-}
-ui.priceHelperLanded.addEventListener("input", updatePriceSuggestion);
-ui.priceHelperLogistics.addEventListener("input", updatePriceSuggestion);
-ui.priceHelperUse.addEventListener("click", () => {
-  ui.productForm.elements.priceBtn.value = ui.priceHelperSuggestion.dataset.value || "0";
-});
 ui.productForm.addEventListener("submit", saveProduct);
 ui.cancelProductEdit.addEventListener("click", resetProductForm);
 ui.inventorySearch.addEventListener("input", renderProducts);

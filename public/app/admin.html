@@ -171,30 +171,17 @@
             <input id="product-name" name="name" type="text" maxlength="160" required>
           </div>
           <div class="app-field">
-            <label for="seller-select">Assign to Seller</label>
-            <select id="seller-select" name="sellerId" required></select>
-          </div>
-          <div class="app-field">
-            <label for="seller-name">Seller Name</label>
-            <input id="seller-name" name="sellerName" type="text" maxlength="160" value="Bayul Official" required>
-          </div>
-          <div class="app-field">
             <label for="product-category">Category</label>
             <select id="product-category" name="category" required>
               <option value="">Select category</option>
-              <option>Cordyceps &amp; Herbs</option>
               <option>Organic Honey</option>
+              <option>Cordyceps &amp; Herbs</option>
               <option>Red Rice &amp; Grains</option>
               <option>Spices &amp; Tea</option>
               <option>Dairy &amp; Cheese</option>
               <option>Dried Fruits &amp; Nuts</option>
               <option>Natural Oils</option>
-              <option value="Other">Other</option>
             </select>
-            <div id="other-category-field" hidden>
-              <label for="other-category-name">Other category name</label>
-              <input id="other-category-name" name="otherCategory" type="text" maxlength="80" placeholder="Other name">
-            </div>
           </div>
           <div class="app-field">
             <label for="product-origin">Origin Dzongkhag</label>
@@ -221,38 +208,12 @@
             <input id="product-mrp-btn" name="mrpBtn" type="number" min="0.01" step="0.01" required>
           </div>
           <div class="app-field">
-            <label for="product-price-btn">Selling Price / priceBtn (Nu.)</label>
-            <input id="product-price-btn" name="priceBtn" type="number" min="0.01" step="0.01" required>
-          </div>
-          <div class="app-field">
             <label for="product-gst-rate">GST Rate (%)</label>
             <input id="product-gst-rate" name="gstRate" type="number" min="0" max="100" step="0.01" value="0" required>
           </div>
           <div class="app-field">
             <label for="product-tax-included">Tax Included in Price</label>
             <input id="product-tax-included" name="taxIncludedInPrice" type="checkbox" checked>
-          </div>
-          <div class="app-field span-all admin-price-helper">
-            <strong>Price suggestion</strong>
-            <small>Landed + logistics + 10% commission</small>
-            <div>
-              <input id="price-helper-landed" type="number" min="0" step="0.01" placeholder="Landed cost">
-              <input id="price-helper-logistics" type="number" min="0" step="0.01" placeholder="Logistics cost">
-              <output id="price-helper-suggestion">Nu. 0</output>
-              <button id="price-helper-use" type="button" class="app-button app-button--quiet">Use suggestion</button>
-            </div>
-          </div>
-          <div class="app-field">
-            <label for="wholesale-price">Wholesale Price (BTN) <small>optional</small></label>
-            <input id="wholesale-price" name="wholesalePrice" type="number" min="0.01" step="0.01">
-          </div>
-          <div class="app-field">
-            <label for="min-wholesale-qty">Min Wholesale Qty</label>
-            <input id="min-wholesale-qty" name="minWholesaleQty" type="number" min="1" step="1" value="1" required>
-          </div>
-          <div class="app-field">
-            <label for="stock-qty">Stock Qty</label>
-            <input id="stock-qty" name="stockQty" type="number" min="0" step="1" required>
           </div>
           <div class="app-field">
             <label for="harvest-tag">Harvest/Organic Tag</label>
@@ -272,6 +233,10 @@
           <div class="app-field span-two">
             <label for="product-image-url">Image URL <small>optional fallback</small></label>
             <input id="product-image-url" name="imageUrl" type="url" placeholder="https://...">
+          </div>
+          <div class="app-field">
+            <label for="product-available">Available for sale</label>
+            <input id="product-available" name="isAvailable" type="checkbox" checked>
           </div>
           <div class="span-all">
             <button id="save-product-button" class="app-button" type="submit">Publish Product to Marketplace</button>
